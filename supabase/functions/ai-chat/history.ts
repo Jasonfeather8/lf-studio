@@ -111,7 +111,7 @@ export async function loadConversationHistory(
     .from('ai_messages')
     .select('id, role, content, tool_calls, created_at')
     .eq('conversation_id', conversationId)
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
     .limit(HISTORY_FETCH_LIMIT);
 
   if (cutoffAt) {
@@ -119,7 +119,11 @@ export async function loadConversationHistory(
   }
 
   const { data: rows } = await query;
+
+  // A busca vem do mais novo para o mais antigo justamente para que a janela
+  // traga sempre as mensagens mais recentes, mesmo em conversas muito longas.
   const window = ((rows ?? []) as ChatMessageRow[])
+    .reverse()
     .filter((row) => (row.role === 'user' || row.role === 'assistant') && row.content.trim().length > 0)
     .slice(-HISTORY_WINDOW);
 

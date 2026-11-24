@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.190.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 
+import { compactConversationIfNeeded } from '../_shared/compaction.ts';
 import { corsHeaders, encodeEvent, jsonResponse, readBearerToken, sseHeaders } from '../_shared/http.ts';
 import {
   AI_NOT_CONFIGURED_CODE,
@@ -347,6 +348,15 @@ serve(async (req) => {
           content: finalContent,
           tokens,
         });
+
+        // Manutenção interna: o usuário já recebeu a resposta. Falhas aqui não
+        // interrompem a conversa — a próxima mensagem tenta compactar de novo.
+        try {
+          await compactConversationIfNeeded(dbAdmin, conversationId);
+        } catch (error) {
+          console.warn('[ai-chat] Falha ao compactar a conversa', { message: (error as Error)?.message });
+        }
+
         close();
       } catch (error) {
         const failure = error instanceof AIRequestError ? error : null;
