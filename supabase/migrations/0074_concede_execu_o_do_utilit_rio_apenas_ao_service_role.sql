@@ -1,0 +1,1 @@
+grant execute on function public.ai_uuid(text) to service_role;
