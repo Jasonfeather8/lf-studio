@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useUIStore } from '../store/uiStore';
 import { MessageCircle, Save } from 'lucide-react';
 import { motion } from 'motion/react';
+import AiSettingsCard from '../components/ai/AiSettingsCard';
 
 export default function Settings() {
   const { companyWhatsapp, setCompanyWhatsapp } = useUIStore();
@@ -88,6 +89,8 @@ export default function Settings() {
           )}
         </div>
       </div>
+
+      <AiSettingsCard />
     </div>
   );
 }

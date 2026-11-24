@@ -8,4 +8,5 @@ export const KEYS = {
   EXAMS: (pid: string) => ['exams', pid],
   ADHERENCE_STATS: ['adherence_stats'],
   AI_CONVERSATIONS: ['ai_conversations'],
+  AI_SETTINGS: ['ai_settings'],
 };

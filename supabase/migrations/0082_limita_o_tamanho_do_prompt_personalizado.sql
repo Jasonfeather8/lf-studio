@@ -1,0 +1,1 @@
+ALTER TABLE public.ai_user_settings ADD CONSTRAINT ai_user_settings_custom_prompt_length CHECK (char_length(custom_prompt) <= 4000);

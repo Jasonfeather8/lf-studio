@@ -189,6 +189,14 @@ export interface AiConversation {
   last_activity_at: string;
 }
 
+/** Preferências que o próprio usuário define para a sua IA. */
+export interface AiUserSettings {
+  /** Nome com que a IA se apresenta. Vazio usa a identidade padrão do sistema. */
+  assistant_name: string;
+  /** Preferências de tom, estilo e contexto. Não substitui as regras internas. */
+  custom_prompt: string;
+}
+
 /** Tipos de gráfico aceitos no bloco `grafico` da resposta. */
 export type AiChartType = 'rosca' | 'pizza' | 'barras_verticais' | 'barras_horizontais';
 

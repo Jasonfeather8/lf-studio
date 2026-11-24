@@ -1,0 +1,1 @@
+ALTER TABLE public.ai_user_settings ADD CONSTRAINT ai_user_settings_assistant_name_length CHECK (assistant_name IS NULL OR char_length(assistant_name) <= 60);

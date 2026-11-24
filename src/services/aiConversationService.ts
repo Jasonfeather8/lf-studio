@@ -1,23 +1,8 @@
 import { supabase } from '@/integrations/supabase/client';
 import { AiChatMessage, AiChatToolRun, AiConversation } from '../types';
+import { requireUserId } from './session';
 
 const CONVERSATION_COLUMNS = 'id, title, created_at, last_activity_at';
-
-/**
- * Lê o usuário da sessão atual. O `user_id` é obrigatório na criação porque a
- * política de RLS exige `user_id = auth.uid()`; nas demais operações o próprio
- * banco restringe as linhas ao dono.
- */
-const requireUserId = async (): Promise<string> => {
-  const { data: { session } } = await supabase.auth.getSession();
-  const userId = session?.user?.id;
-
-  if (!userId) {
-    throw new Error('Sua sessão expirou. Entre novamente para continuar.');
-  }
-
-  return userId;
-};
 
 /** As habilidades gravadas na mensagem são exibidas de forma discreta. */
 const toToolRuns = (value: unknown): AiChatToolRun[] | undefined => {
@@ -43,6 +28,7 @@ export const aiConversationService = {
     return (data ?? []) as AiConversation[];
   },
 
+  /** O `user_id` é obrigatório porque o RLS exige `user_id = auth.uid()`. */
   create: async (): Promise<AiConversation> => {
     const userId = await requireUserId();
 

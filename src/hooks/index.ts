@@ -7,4 +7,5 @@ export * from './queries/useAdherence';
 export * from './queries/useDashboard';
 export * from './queries/useBunnyVideos';
 export * from './queries/useAiConversations';
+export * from './queries/useAiSettings';
 export * from './keys';
