@@ -1,0 +1,1 @@
+drop policy if exists "adherence_admin_all" on public.patient_adherence;

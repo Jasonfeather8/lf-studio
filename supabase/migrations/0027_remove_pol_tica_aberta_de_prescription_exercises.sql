@@ -1,0 +1,1 @@
+drop policy if exists "pe_admin_all" on public.prescription_exercises;

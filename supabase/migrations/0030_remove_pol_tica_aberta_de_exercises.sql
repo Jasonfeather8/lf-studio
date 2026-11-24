@@ -1,0 +1,1 @@
+drop policy if exists "exercises_admin_all" on public.exercises;

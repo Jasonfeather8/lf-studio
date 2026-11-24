@@ -1,0 +1,1 @@
+create policy "prescriptions_physio_all" on public.prescriptions for all to authenticated using (physio_id = auth.uid() or coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'super_admin') with check (physio_id = auth.uid() or coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'super_admin');

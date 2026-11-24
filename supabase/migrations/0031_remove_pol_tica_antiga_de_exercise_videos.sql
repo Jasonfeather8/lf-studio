@@ -1,0 +1,1 @@
+drop policy if exists "exercise_videos_select_policy" on public.exercise_videos;

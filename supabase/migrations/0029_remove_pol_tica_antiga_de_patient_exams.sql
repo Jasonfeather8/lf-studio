@@ -1,0 +1,1 @@
+drop policy if exists "exams_access_policy" on public.patient_exams;

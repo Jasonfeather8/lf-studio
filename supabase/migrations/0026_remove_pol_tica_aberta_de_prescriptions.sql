@@ -1,0 +1,1 @@
+drop policy if exists "prescriptions_admin_all" on public.prescriptions;
