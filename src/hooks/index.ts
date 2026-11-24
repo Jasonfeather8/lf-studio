@@ -6,4 +6,5 @@ export * from './queries/useExams';
 export * from './queries/useAdherence';
 export * from './queries/useDashboard';
 export * from './queries/useBunnyVideos';
+export * from './queries/useAiConversations';
 export * from './keys';

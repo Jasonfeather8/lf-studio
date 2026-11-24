@@ -5,6 +5,8 @@ import type { ChatMessageRow } from './types.ts';
 const HISTORY_WINDOW = 40;
 const HISTORY_FETCH_LIMIT = 200;
 const TITLE_MAX_LENGTH = 60;
+/** Mesmo valor do padrão da coluna `title` em `ai_conversations`. */
+const DEFAULT_TITLE = 'Nova conversa';
 
 export interface LoadedHistory {
   summary: Record<string, unknown> | null;
@@ -31,12 +33,24 @@ export async function resolveConversation(
   if (conversationId) {
     const { data } = await db
       .from('ai_conversations')
-      .select('id')
+      .select('id, title')
       .eq('id', conversationId)
       .eq('user_id', userId)
       .maybeSingle();
 
-    if (data?.id) return data.id as string;
+    if (data?.id) {
+      // Conversas abertas pelo app nascem com o título padrão; a primeira
+      // mensagem é que dá o nome definitivo. Falha aqui não impede a resposta.
+      if (data.title === DEFAULT_TITLE) {
+        await db
+          .from('ai_conversations')
+          .update({ title: buildTitle(firstMessage) })
+          .eq('id', data.id)
+          .eq('user_id', userId);
+      }
+
+      return data.id as string;
+    }
   }
 
   const { data: created, error } = await db

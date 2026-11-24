@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Loader2, Send, Sparkles, Square } from 'lucide-react';
+import { ArrowLeft, History, Loader2, Send, Sparkles, Square } from 'lucide-react';
 import { useAiChat } from '../../hooks/useAiChat';
+import { useAiConversations } from '../../hooks/queries/useAiConversations';
 import { AiChatMessage } from '../../types';
+import AiConversationDrawer from './AiConversationDrawer';
 
 const SUGGESTIONS = [
   'Quais pacientes eu tenho cadastrados?',
@@ -57,8 +59,25 @@ function EmptyState({ onPick }: { onPick: (text: string) => void }) {
 
 export default function AiChatPanel({ onClose }: { onClose: () => void }) {
   const { messages, status, isStreaming, error, send, stop, clearError } = useAiChat();
+  const {
+    conversations,
+    conversationId,
+    isLoading,
+    isLoadingMessages,
+    error: listError,
+    openConversation,
+    startNewConversation,
+    renameConversation,
+    deleteConversation,
+    retryList,
+  } = useAiConversations();
+
   const [input, setInput] = useState('');
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const isPreparing = isLoading || isLoadingMessages;
+  const activeTitle = conversations.find((conversation) => conversation.id === conversationId)?.title;
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -67,13 +86,13 @@ export default function AiChatPanel({ onClose }: { onClose: () => void }) {
 
   const submit = () => {
     const text = input.trim();
-    if (!text || isStreaming) return;
+    if (!text || isStreaming || isPreparing) return;
     setInput('');
     void send(text);
   };
 
   return (
-    <div className="flex h-full w-full flex-col bg-surface-container-lowest dark:bg-neutral-900">
+    <div className="relative flex h-full w-full flex-col bg-surface-container-lowest dark:bg-neutral-900">
       <header className="flex h-20 shrink-0 items-center gap-3 border-b border-surface-container-high px-4 dark:border-neutral-800">
         <button
           type="button"
@@ -85,14 +104,38 @@ export default function AiChatPanel({ onClose }: { onClose: () => void }) {
           <ArrowLeft className="h-5 w-5" />
         </button>
 
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <Sparkles className="h-5 w-5 shrink-0 text-primary dark:text-primary-fixed-dim" />
-          <h2 className="truncate font-bold text-on-surface dark:text-white">Inteligência Artificial</h2>
+          <div className="min-w-0">
+            <h2 className="truncate font-bold text-on-surface dark:text-white">
+              Inteligência Artificial
+            </h2>
+            {activeTitle && (
+              <p className="truncate text-[10px] font-semibold text-on-surface-variant dark:text-neutral-400">
+                {activeTitle}
+              </p>
+            )}
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setIsDrawerOpen(true)}
+          aria-label="Conversas"
+          title="Conversas"
+          className="cursor-pointer rounded-lg p-2 text-on-surface-variant transition-colors hover:bg-surface-container-low dark:text-neutral-400 dark:hover:bg-neutral-800"
+        >
+          <History className="h-5 w-5" />
+        </button>
       </header>
 
       <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto px-4 py-6">
-        {messages.length === 0 ? (
+        {isPreparing ? (
+          <div className="flex h-full items-center justify-center gap-2 text-xs font-semibold text-on-surface-variant dark:text-neutral-400">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Carregando conversa
+          </div>
+        ) : messages.length === 0 ? (
           <EmptyState onPick={setInput} />
         ) : (
           messages.map((message) => <MessageBubble key={message.id} message={message} />)
@@ -158,7 +201,7 @@ export default function AiChatPanel({ onClose }: { onClose: () => void }) {
           ) : (
             <button
               type="submit"
-              disabled={!input.trim()}
+              disabled={!input.trim() || isPreparing}
               aria-label="Enviar"
               title="Enviar"
               className="cursor-pointer rounded-2xl bg-primary p-3 text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
@@ -171,6 +214,21 @@ export default function AiChatPanel({ onClose }: { onClose: () => void }) {
           Enter envia · Shift + Enter quebra a linha
         </p>
       </form>
+
+      <AiConversationDrawer
+        isOpen={isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+        conversations={conversations}
+        activeId={conversationId}
+        isLoading={isLoading}
+        listError={listError}
+        isStreaming={isStreaming}
+        onRetryList={retryList}
+        onSelect={(id) => void openConversation(id)}
+        onCreate={startNewConversation}
+        onRename={renameConversation}
+        onDelete={deleteConversation}
+      />
     </div>
   );
 }

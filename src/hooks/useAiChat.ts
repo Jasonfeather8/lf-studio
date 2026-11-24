@@ -1,6 +1,8 @@
 import { useCallback, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { aiChatService } from '../services/aiChatService';
 import { useChatStore } from '../store/chatStore';
+import { KEYS } from './keys';
 
 const newId = (): string =>
   typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -14,6 +16,7 @@ export function useAiChat() {
   const error = useChatStore((state) => state.error);
 
   const abortRef = useRef<AbortController | null>(null);
+  const queryClient = useQueryClient();
 
   const send = useCallback(async (text: string) => {
     const content = text.trim();
@@ -46,7 +49,11 @@ export function useAiChat() {
           onRetry: (data) =>
             useChatStore.getState().setStatus({ stage: 'thinking', label: data.message }),
           onDelta: (data) => useChatStore.getState().appendDelta(data.text),
-          onDone: (data) => useChatStore.getState().completeStreamingMessage(data.content),
+          onDone: (data) => {
+            useChatStore.getState().completeStreamingMessage(data.content);
+            // O título automático e a ordem por atividade mudam a cada resposta.
+            void queryClient.invalidateQueries({ queryKey: KEYS.AI_CONVERSATIONS });
+          },
           onError: (data) =>
             useChatStore.getState().setError({
               code: data.code,
@@ -70,7 +77,7 @@ export function useAiChat() {
       store.discardEmptyStreamingMessage();
       store.setStatus(null);
     }
-  }, []);
+  }, [queryClient]);
 
   const stop = useCallback(() => {
     abortRef.current?.abort();

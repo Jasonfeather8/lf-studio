@@ -7,4 +7,5 @@ export const KEYS = {
   PRESCRIPTION_EXERCISES: (pid: string) => ['prescriptions', pid, 'exercises'],
   EXAMS: (pid: string) => ['exams', pid],
   ADHERENCE_STATS: ['adherence_stats'],
+  AI_CONVERSATIONS: ['ai_conversations'],
 };

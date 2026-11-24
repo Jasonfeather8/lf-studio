@@ -171,3 +171,11 @@ export interface AiChatError {
   message: string;
   retryable: boolean;
 }
+
+/** Conversa do usuário com a inteligência artificial. */
+export interface AiConversation {
+  id: string;
+  title: string;
+  created_at: string;
+  last_activity_at: string;
+}

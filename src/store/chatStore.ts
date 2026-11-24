@@ -3,6 +3,10 @@ import { AiChatError, AiChatMessage, AiChatStatus } from '../types';
 
 interface ChatState {
   conversationId: string | null;
+  /** Indica que a conversa inicial já foi escolhida nesta sessão da página. */
+  isInitialized: boolean;
+  /** Verdadeiro enquanto o histórico da conversa aberta é carregado. */
+  isLoadingMessages: boolean;
   messages: AiChatMessage[];
   status: AiChatStatus | null;
   /** Preenchido enquanto uma resposta está sendo recebida. */
@@ -10,6 +14,9 @@ interface ChatState {
   error: AiChatError | null;
 
   setConversationId: (id: string | null) => void;
+  markInitialized: () => void;
+  setMessages: (messages: AiChatMessage[]) => void;
+  setLoadingMessages: (isLoading: boolean) => void;
   appendMessage: (message: AiChatMessage) => void;
   beginStreamingMessage: (id: string) => void;
   appendDelta: (text: string) => void;
@@ -22,12 +29,17 @@ interface ChatState {
 
 export const useChatStore = create<ChatState>()((set, get) => ({
   conversationId: null,
+  isInitialized: false,
+  isLoadingMessages: false,
   messages: [],
   status: null,
   streamingMessageId: null,
   error: null,
 
   setConversationId: (id) => set({ conversationId: id }),
+  markInitialized: () => set({ isInitialized: true }),
+  setMessages: (messages) => set({ messages }),
+  setLoadingMessages: (isLoading) => set({ isLoadingMessages: isLoading }),
 
   appendMessage: (message) => set((state) => ({ messages: [...state.messages, message] })),
 
