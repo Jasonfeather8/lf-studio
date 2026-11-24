@@ -1,0 +1,1 @@
+drop policy if exists "profiles_admin_read" on public.profiles;

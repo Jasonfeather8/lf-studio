@@ -1,0 +1,1 @@
+drop policy if exists "patients_admin_all" on public.patients;
