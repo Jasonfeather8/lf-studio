@@ -1,0 +1,1 @@
+revoke execute on function public.ai_search_patients(text, integer) from public, anon, authenticated;

@@ -1,0 +1,1 @@
+grant execute on function public.ai_search_patients(text, integer) to authenticated, service_role;
