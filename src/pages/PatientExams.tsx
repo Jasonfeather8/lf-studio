@@ -195,6 +195,15 @@ export default function PatientExams() {
     );
   };
 
+  const handleOpenFile = async (exam: PatientExam) => {
+    try {
+      await examService.openFile(exam.arquivo_url);
+    } catch (err) {
+      setSuccessMsg('Não foi possível abrir o arquivo. Tente novamente.');
+      console.error('Falha ao abrir o arquivo do exame:', err);
+    }
+  };
+
   const exams = examsData?.data || [];
   const totalExamsCount = examsData?.total || 0;
   const totalPages = Math.max(1, Math.ceil(totalExamsCount / pageSize));
@@ -250,15 +259,14 @@ export default function PatientExams() {
                   </div>
                   <div className="flex items-center gap-1">
                     {hasRealUrl && (
-                      <a 
-                        href={exam.arquivo_url} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => handleOpenFile(exam)}
                         className="p-2 text-[#0a5c4e] dark:text-[#52bfa6] hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-xl cursor-pointer"
                         title="Visualizar arquivo"
                       >
                         <ExternalLink size={18}/>
-                      </a>
+                      </button>
                     )}
                     <button
                       onClick={() => handleOpenEditModal(exam)}

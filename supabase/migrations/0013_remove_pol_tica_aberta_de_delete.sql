@@ -1,0 +1,1 @@
+drop policy if exists "patient_exams_delete" on storage.objects;

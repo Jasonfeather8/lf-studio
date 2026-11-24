@@ -1,0 +1,1 @@
+grant select, insert, update, delete on table public.app_access_logs to service_role;

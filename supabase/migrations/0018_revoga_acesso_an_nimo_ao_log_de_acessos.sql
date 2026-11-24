@@ -1,0 +1,1 @@
+revoke all privileges on table public.app_access_logs from anon;

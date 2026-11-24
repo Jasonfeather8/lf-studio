@@ -1,0 +1,1 @@
+drop policy if exists "patient_exams_insert" on storage.objects;

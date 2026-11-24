@@ -1,0 +1,1 @@
+alter table public.app_access_logs enable row level security;

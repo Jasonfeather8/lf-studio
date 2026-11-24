@@ -1,0 +1,1 @@
+create table if not exists public.app_access_logs (id uuid primary key default gen_random_uuid(), profile_id uuid not null references public.profiles(id) on delete cascade, accessed_at timestamptz not null default now(), path text, user_agent text);

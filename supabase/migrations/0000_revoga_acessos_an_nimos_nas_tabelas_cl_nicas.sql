@@ -1,0 +1,1 @@
+revoke all privileges on table public.patients, public.prescriptions, public.patient_exams, public.patient_adherence, public.prescription_exercises, public.exercises, public.profiles, public.subscriptions from anon;

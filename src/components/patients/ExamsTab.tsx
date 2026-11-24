@@ -149,6 +149,14 @@ export default function ExamsTab({ activePatientId, page, setPage }: ExamsTabPro
     );
   };
 
+  const handleOpenFile = async (exam: PatientExam) => {
+    try {
+      await examService.openFile(exam.arquivo_url);
+    } catch (err) {
+      console.error('Falha ao abrir o arquivo do exame:', err);
+    }
+  };
+
   const isPdf = (title: string, url: string) => {
     return title.toLowerCase().endsWith('.pdf') || url.toLowerCase().includes('.pdf');
   };
@@ -208,16 +216,15 @@ export default function ExamsTab({ activePatientId, page, setPage }: ExamsTabPro
 
                 <div className="flex items-center gap-1.5">
                   {hasRealUrl && (
-                    <a
-                      href={exam.arquivo_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-2 rounded-xl text-[#0a5c4e] dark:text-[#52bfa6] hover:bg-teal-50 dark:hover:bg-neutral-800 transition-colors flex items-center gap-1.5 text-xs font-bold"
+                    <button
+                      type="button"
+                      onClick={() => handleOpenFile(exam)}
+                      className="p-2 rounded-xl text-[#0a5c4e] dark:text-[#52bfa6] hover:bg-teal-50 dark:hover:bg-neutral-800 transition-colors flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                       title="Abrir arquivo para visualização"
                     >
                       <ExternalLink size={16} />
                       <span className="hidden sm:inline">Visualizar</span>
-                    </a>
+                    </button>
                   )}
                   <button
                     onClick={() => handleOpenEditModal(exam)}

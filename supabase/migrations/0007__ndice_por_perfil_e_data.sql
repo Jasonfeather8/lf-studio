@@ -1,0 +1,1 @@
+create index if not exists idx_app_access_logs_profile_time on public.app_access_logs (profile_id, accessed_at desc);

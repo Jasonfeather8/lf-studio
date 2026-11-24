@@ -1,0 +1,1 @@
+drop policy if exists "patient_exams_public_select" on storage.objects;

@@ -3,6 +3,7 @@ import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { UserRole, Profile } from '@/types';
 import { useUIStore } from '@/store/uiStore';
+import { accessLogService } from '@/services/accessLogService';
 
 interface AuthContextType {
   session: Session | null;
@@ -46,6 +47,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           created_at: session.user.created_at,
         };
         setCurrentUser(profile);
+        // Registra o acesso do usuário autenticado (uma vez por sessão de página).
+        void accessLogService.logSession(session.user.id);
       } else {
         setCurrentUser(null);
       }

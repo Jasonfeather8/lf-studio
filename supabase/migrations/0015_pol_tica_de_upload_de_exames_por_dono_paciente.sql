@@ -1,0 +1,1 @@
+create policy "patient_exams_storage_insert" on storage.objects for insert to authenticated with check (bucket_id = 'patient-exams' and exists (select 1 from public.patients p where p.id::text = (storage.foldername(name))[1] and (p.physio_id = auth.uid() or p.profile_id = auth.uid() or coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'super_admin')));

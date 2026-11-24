@@ -1,0 +1,1 @@
+create index if not exists idx_app_access_logs_accessed_at on public.app_access_logs (accessed_at desc);

@@ -1,0 +1,1 @@
+grant select, insert on table public.app_access_logs to authenticated;

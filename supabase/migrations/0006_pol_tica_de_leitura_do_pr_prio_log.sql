@@ -1,0 +1,1 @@
+create policy "app_access_logs_select_own" on public.app_access_logs for select to authenticated using (profile_id = auth.uid());

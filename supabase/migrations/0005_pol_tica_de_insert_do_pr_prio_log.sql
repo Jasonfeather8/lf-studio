@@ -1,0 +1,1 @@
+create policy "app_access_logs_insert_own" on public.app_access_logs for insert to authenticated with check (profile_id = auth.uid());
