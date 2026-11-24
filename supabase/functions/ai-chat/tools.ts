@@ -105,7 +105,11 @@ const callWriteRpc = async (
   fallbackMessage: string,
 ): Promise<ToolOutcome> => {
   const { data, error } = await ctx.dbUser.rpc(name, args);
-  if (error) return rpcError(error, fallbackMessage);
+  if (error) {
+    // O texto cru do banco fica no log; na tela vale a mensagem do contrato.
+    console.error('[ai-chat] Falha ao gravar', { tool: name, message: error.message });
+    return failure('RPC_FAILED', fallbackMessage);
+  }
 
   const payload = asRecord(data);
   if (payload.ok === false) {

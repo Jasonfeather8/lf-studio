@@ -76,6 +76,16 @@ export const aiConversationService = {
   },
 
   /**
+   * Remove uma mensagem específica. Usado ao reenviar um pedido que falhou: a
+   * mensagem sem resposta sai do histórico para não aparecer em duplicidade.
+   */
+  removeMessage: async (id: string): Promise<void> => {
+    const { error } = await supabase.from('ai_messages').delete().eq('id', id);
+
+    if (error) throw error;
+  },
+
+  /**
    * Histórico completo da conversa, do mais antigo para o mais recente. A janela
    * enviada ao modelo é responsabilidade da função de chat; aqui o usuário
    * precisa poder reler tudo o que já conversou.

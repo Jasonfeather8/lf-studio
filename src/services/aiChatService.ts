@@ -34,6 +34,22 @@ export interface AiChatErrorEvent {
   retryable: boolean;
 }
 
+/**
+ * Falha ao abrir a conversa (antes de qualquer resposta). Carrega o código e se
+ * vale a pena tentar de novo, para a tela montar o cartão de erro.
+ */
+export class AiChatRequestError extends Error {
+  readonly code: string;
+  readonly retryable: boolean;
+
+  constructor(message: string, code: string, retryable: boolean) {
+    super(message);
+    this.name = 'AiChatRequestError';
+    this.code = code;
+    this.retryable = retryable;
+  }
+}
+
 export interface AiChatStreamHandlers {
   onMeta?: (data: AiChatMetaEvent) => void;
   onStatus?: (data: AiChatStatusEvent) => void;
@@ -114,6 +130,43 @@ const dispatch = (block: string, handlers: AiChatStreamHandlers): void => {
   }
 };
 
+/** Traduz a resposta HTTP sem sucesso em um código que a tela entende. */
+const describeHttpFailure = (status: number, detail: string | null): AiChatRequestError => {
+  if (status === 401) {
+    return new AiChatRequestError(
+      detail ?? 'Sua sessão expirou. Entre novamente para continuar.',
+      'SESSION_EXPIRED',
+      false,
+    );
+  }
+  if (status === 403) {
+    return new AiChatRequestError(
+      detail ?? 'Sua conta não tem acesso a este recurso.',
+      'FORBIDDEN',
+      false,
+    );
+  }
+  if (status === 429) {
+    return new AiChatRequestError(
+      detail ?? 'Muitos pedidos em sequência. Aguarde alguns instantes.',
+      'RATE_LIMITED',
+      true,
+    );
+  }
+  if (status >= 500) {
+    return new AiChatRequestError(
+      detail ?? 'O serviço de inteligência artificial está indisponível no momento.',
+      'SERVER_ERROR',
+      true,
+    );
+  }
+  return new AiChatRequestError(
+    detail ?? 'Não foi possível falar com a inteligência artificial.',
+    'CONNECTION',
+    true,
+  );
+};
+
 export const aiChatService = {
   /**
    * Envia uma mensagem e acompanha a resposta em tempo real. O stream é lido até
@@ -131,7 +184,11 @@ export const aiChatService = {
     const token = session?.access_token;
 
     if (!token) {
-      throw new Error('Sua sessão expirou. Entre novamente para continuar.');
+      throw new AiChatRequestError(
+        'Sua sessão expirou. Entre novamente para continuar.',
+        'SESSION_EXPIRED',
+        false,
+      );
     }
 
     const response = await fetch(`${url}/functions/v1/ai-chat`, {
@@ -149,18 +206,22 @@ export const aiChatService = {
     });
 
     if (!response.ok) {
-      let detail = 'Não foi possível falar com a inteligência artificial.';
+      let detail: string | null = null;
       try {
         const payload = (await response.json()) as { error?: unknown };
-        if (typeof payload?.error === 'string' && payload.error.trim()) detail = payload.error;
+        if (typeof payload?.error === 'string' && payload.error.trim()) detail = payload.error.trim();
       } catch {
-        // corpo sem JSON: mantém a mensagem padrão
+        // corpo sem JSON: a mensagem é montada a partir do status
       }
-      throw new Error(detail);
+      throw describeHttpFailure(response.status, detail);
     }
 
     if (!response.body) {
-      throw new Error('A resposta da inteligência artificial chegou vazia.');
+      throw new AiChatRequestError(
+        'A resposta da inteligência artificial chegou vazia.',
+        'CONNECTION',
+        true,
+      );
     }
 
     const reader = response.body.getReader();

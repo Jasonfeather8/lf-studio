@@ -1,5 +1,13 @@
 import { create } from 'zustand';
-import { AiChatError, AiChatMessage, AiChatStatus } from '../types';
+import { AiChatError, AiChatMessage, AiChatRetryNotice, AiChatStage, AiChatStep } from '../types';
+
+/** Quantas etapas ficam visíveis antes das mais antigas saírem da tela. */
+const MAX_STEPS = 6;
+
+const newId = (): string =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `tmp-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
 interface ChatState {
   conversationId: string | null;
@@ -8,7 +16,15 @@ interface ChatState {
   /** Verdadeiro enquanto o histórico da conversa aberta é carregado. */
   isLoadingMessages: boolean;
   messages: AiChatMessage[];
-  status: AiChatStatus | null;
+  /** Etapas já anunciadas pela IA enquanto ela trabalha. */
+  steps: AiChatStep[];
+  /** Preenchido quando a IA está reconectando, para avisar na tela. */
+  retryNotice: AiChatRetryNotice | null;
+  /**
+   * Mensagem do usuário que já foi gravada e ficou sem resposta. Guardada para
+   * que o reenvio não duplique o histórico.
+   */
+  pendingUserMessageId: string | null;
   /** Preenchido enquanto uma resposta está sendo recebida. */
   streamingMessageId: string | null;
   error: AiChatError | null;
@@ -23,7 +39,13 @@ interface ChatState {
   completeStreamingMessage: (content: string, tools?: AiChatMessage['tools']) => void;
   /** Remove a resposta em andamento quando nada chegou a ser escrito. */
   discardEmptyStreamingMessage: () => void;
-  setStatus: (status: AiChatStatus | null) => void;
+  pushStep: (stage: AiChatStage, label: string) => void;
+  setRetryNotice: (notice: AiChatRetryNotice | null) => void;
+  setPendingUserMessageId: (id: string | null) => void;
+  /** Limpa o acompanhamento da execução ao encerrar a resposta. */
+  clearProgress: () => void;
+  /** Remove o último turno do usuário e devolve o texto, para reenvio. */
+  dropLastTurn: () => string | null;
   setError: (error: AiChatError | null) => void;
 }
 
@@ -32,7 +54,9 @@ export const useChatStore = create<ChatState>()((set, get) => ({
   isInitialized: false,
   isLoadingMessages: false,
   messages: [],
-  status: null,
+  steps: [],
+  retryNotice: null,
+  pendingUserMessageId: null,
   streamingMessageId: null,
   error: null,
 
@@ -88,6 +112,55 @@ export const useChatStore = create<ChatState>()((set, get) => ({
     });
   },
 
-  setStatus: (status) => set({ status }),
+  /**
+   * Cada anúncio novo encerra o anterior. Repetir o mesmo rótulo apenas mantém a
+   * etapa em andamento, sem duplicar a linha na tela.
+   */
+  pushStep: (stage, label) => {
+    const { steps } = get();
+    const last = steps[steps.length - 1];
+
+    if (last && last.label === label) {
+      if (!last.done) return;
+      set({ steps: [...steps.slice(0, -1), { ...last, done: false }] });
+      return;
+    }
+
+    set({
+      steps: [
+        ...steps.map((step) => ({ ...step, done: true })),
+        { id: newId(), stage, label, done: false },
+      ].slice(-MAX_STEPS),
+    });
+  },
+
+  setRetryNotice: (notice) => set({ retryNotice: notice }),
+  setPendingUserMessageId: (id) => set({ pendingUserMessageId: id }),
+
+  clearProgress: () => set({ steps: [], retryNotice: null }),
+
+  dropLastTurn: () => {
+    const { messages } = get();
+    let lastUserIndex = -1;
+
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      if (messages[index].role === 'user') {
+        lastUserIndex = index;
+        break;
+      }
+    }
+
+    if (lastUserIndex === -1) return null;
+
+    set({
+      messages: messages.slice(0, lastUserIndex),
+      streamingMessageId: null,
+      steps: [],
+      retryNotice: null,
+    });
+
+    return messages[lastUserIndex].content;
+  },
+
   setError: (error) => set({ error }),
 }));

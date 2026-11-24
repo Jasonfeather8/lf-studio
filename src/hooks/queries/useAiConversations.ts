@@ -58,7 +58,7 @@ export function useAiConversations() {
 
     store.setMessages([]);
     store.setError(null);
-    store.setStatus(null);
+    store.clearProgress();
     store.setConversationId(id);
     store.setLoadingMessages(true);
 
@@ -84,7 +84,7 @@ export function useAiConversations() {
 
     store.setMessages([]);
     store.setError(null);
-    store.setStatus(null);
+    store.clearProgress();
     store.setConversationId(created.id);
     store.markInitialized();
   }, [createConversation]);

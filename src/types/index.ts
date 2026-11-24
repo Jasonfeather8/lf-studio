@@ -161,9 +161,18 @@ export interface AiChatMessage {
 /** Etapas informadas pela função de chat enquanto ela trabalha. */
 export type AiChatStage = 'thinking' | 'tool_call' | 'tool_result' | 'reading_document';
 
-export interface AiChatStatus {
+/** Uma etapa do trabalho da IA, mostrada na tela enquanto a resposta é montada. */
+export interface AiChatStep {
+  id: string;
   stage: AiChatStage;
   label: string;
+  done: boolean;
+}
+
+/** Aviso de reconexão: a IA está tentando de novo. */
+export interface AiChatRetryNotice {
+  attempt: number;
+  maxAttempts: number;
 }
 
 export interface AiChatError {

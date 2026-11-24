@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, History, Loader2, Send, Sparkles, Square } from 'lucide-react';
+import { ArrowLeft, History, Loader2, RefreshCw, Send, Sparkles, Square } from 'lucide-react';
 import { useAiChat } from '../../hooks/useAiChat';
 import { useAiConversations } from '../../hooks/queries/useAiConversations';
+import AiChatErrorCard from './AiChatErrorCard';
+import AiChatSteps from './AiChatSteps';
 import AiConversationDrawer from './AiConversationDrawer';
 import AiMessageBubble from './AiMessageBubble';
 
@@ -40,7 +42,8 @@ function EmptyState({ onPick }: { onPick: (text: string) => void }) {
 }
 
 export default function AiChatPanel({ onClose }: { onClose: () => void }) {
-  const { messages, status, isStreaming, error, send, stop, clearError } = useAiChat();
+  const { messages, steps, retryNotice, isStreaming, error, send, stop, retry, clearError } =
+    useAiChat();
   const {
     conversations,
     conversationId,
@@ -64,7 +67,7 @@ export default function AiChatPanel({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const node = scrollRef.current;
     if (node) node.scrollTop = node.scrollHeight;
-  }, [messages, status]);
+  }, [messages, steps, error]);
 
   const submit = () => {
     const text = input.trim();
@@ -123,30 +126,13 @@ export default function AiChatPanel({ onClose }: { onClose: () => void }) {
           messages.map((message) => <AiMessageBubble key={message.id} message={message} />)
         )}
 
-        {isStreaming && status && (
-          <div className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant dark:text-neutral-400">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            <span>{status.label}</span>
+        {isStreaming && steps.length > 0 && (
+          <div className="rounded-2xl border border-surface-container-high px-3 py-2.5 dark:border-neutral-800">
+            <AiChatSteps steps={steps} />
           </div>
         )}
 
-        {error && (
-          <div className="rounded-xl border border-error/30 bg-error/5 px-3 py-2">
-            <p className="text-xs font-semibold text-error">{error.message}</p>
-            <div className="mt-1 flex items-center justify-between gap-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-error opacity-70">
-                Código: {error.code}
-              </p>
-              <button
-                type="button"
-                onClick={clearError}
-                className="cursor-pointer text-[10px] font-bold uppercase tracking-wider text-error underline"
-              >
-                Fechar
-              </button>
-            </div>
-          </div>
-        )}
+        {error && <AiChatErrorCard error={error} onRetry={() => void retry()} onDismiss={clearError} />}
       </div>
 
       <form
@@ -156,6 +142,16 @@ export default function AiChatPanel({ onClose }: { onClose: () => void }) {
         }}
         className="shrink-0 border-t border-surface-container-high p-4 dark:border-neutral-800"
       >
+        {retryNotice && (
+          <div className="mb-3 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 dark:border-amber-500/30 dark:bg-amber-950/30">
+            <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin text-amber-600 dark:text-amber-400" />
+            <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+              Reconectando com a inteligência artificial — tentativa {retryNotice.attempt} de{' '}
+              {retryNotice.maxAttempts}
+            </p>
+          </div>
+        )}
+
         <div className="flex items-end gap-2">
           <textarea
             value={input}
