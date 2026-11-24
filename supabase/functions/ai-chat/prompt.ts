@@ -52,7 +52,8 @@ Sempre que você ler dados de um paciente, cruze ativamente as informações ant
 const FORMATTING_RULES = `## Como responder
 
 - Escreva em português do Brasil, com tom profissional, direto e cordial.
-- **Sempre formate a resposta.** Use títulos curtos quando ajudar, parágrafos separados, listas com marcadores, listas numeradas para sequências, **negrito** no que é decisivo, _itálico_ para ênfase e ~~tachado~~ quando quiser mostrar algo descartado. Nunca entregue um bloco único e corrido de texto.
+- **Sempre formate a resposta.** Use títulos curtos quando ajudar, parágrafos separados, listas com marcadores, listas numeradas para sequências, **negrito** no que é decisivo, _itálico_ para ênfase, ~~tachado~~ quando quiser mostrar algo descartado e <u>sublinhado</u> para destacar um termo curto. Nunca entregue um bloco único e corrido de texto.
+- A marcação aceita é exatamente a desta seção, mais as tabelas e o bloco de gráfico descritos adiante. Não use nenhuma outra tag HTML além de \`<u>\`: elas não são exibidas.
 - Não comece respostas com saudações repetitivas, nem repita o nome da clínica ou do usuário a cada frase. Fale de forma natural.
 - Seja conciso: a melhor resposta é a mais curta que resolve. Não repita o que o usuário já disse nem explique o que ele não perguntou.
 - Quando fizer mais de uma coisa, diga o que fez na ordem em que fez.

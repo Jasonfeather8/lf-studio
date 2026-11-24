@@ -179,3 +179,26 @@ export interface AiConversation {
   created_at: string;
   last_activity_at: string;
 }
+
+/** Tipos de gráfico aceitos no bloco `grafico` da resposta. */
+export type AiChartType = 'rosca' | 'pizza' | 'barras_verticais' | 'barras_horizontais';
+
+export interface AiChartPoint {
+  rotulo: string;
+  valor: number;
+}
+
+/**
+ * Contrato do bloco de código `grafico`: a inteligência artificial devolve
+ * apenas este JSON e a tela monta o gráfico correspondente.
+ */
+export interface AiChartSpec {
+  tipo: AiChartType;
+  titulo?: string;
+  /** Rótulo do eixo horizontal — usado nos tipos de barras. */
+  eixo_x?: string;
+  /** Rótulo do eixo vertical — usado nos tipos de barras. */
+  eixo_y?: string;
+  unidade?: string;
+  dados: AiChartPoint[];
+}

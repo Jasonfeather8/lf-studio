@@ -2,32 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, History, Loader2, Send, Sparkles, Square } from 'lucide-react';
 import { useAiChat } from '../../hooks/useAiChat';
 import { useAiConversations } from '../../hooks/queries/useAiConversations';
-import { AiChatMessage } from '../../types';
 import AiConversationDrawer from './AiConversationDrawer';
+import AiMessageBubble from './AiMessageBubble';
 
 const SUGGESTIONS = [
   'Quais pacientes eu tenho cadastrados?',
   'Como eu anexo um exame a um paciente?',
   'Me ajude a montar uma prescrição',
 ];
-
-function MessageBubble({ message }: { message: AiChatMessage }) {
-  const isUser = message.role === 'user';
-
-  return (
-    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-      <div
-        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-          isUser
-            ? 'rounded-br-md bg-primary text-white'
-            : 'rounded-bl-md bg-surface-container-low text-on-surface dark:bg-neutral-800 dark:text-neutral-100'
-        }`}
-      >
-        {message.content || (isUser ? '' : '…')}
-      </div>
-    </div>
-  );
-}
 
 function EmptyState({ onPick }: { onPick: (text: string) => void }) {
   return (
@@ -138,7 +120,7 @@ export default function AiChatPanel({ onClose }: { onClose: () => void }) {
         ) : messages.length === 0 ? (
           <EmptyState onPick={setInput} />
         ) : (
-          messages.map((message) => <MessageBubble key={message.id} message={message} />)
+          messages.map((message) => <AiMessageBubble key={message.id} message={message} />)
         )}
 
         {isStreaming && status && (
