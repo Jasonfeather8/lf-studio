@@ -1,0 +1,1 @@
+create or replace function public.touch_ai_conversation() returns trigger language plpgsql security definer set search_path = 'public' as $function$ begin update public.ai_conversations set last_activity_at = now(), updated_at = now() where id = new.conversation_id; return new; end; $function$;

@@ -1,0 +1,1 @@
+create index if not exists idx_ai_conversations_user_activity on public.ai_conversations (user_id, last_activity_at desc);

@@ -1,0 +1,1 @@
+revoke all privileges on table public.ai_conversations, public.ai_messages, public.ai_conversation_summaries, public.ai_user_settings from anon, authenticated;

@@ -1,0 +1,1 @@
+create policy "ai_conversation_summaries_owner_select" on public.ai_conversation_summaries for select to authenticated using (exists (select 1 from public.ai_conversations c where c.id = ai_conversation_summaries.conversation_id and c.user_id = auth.uid()));

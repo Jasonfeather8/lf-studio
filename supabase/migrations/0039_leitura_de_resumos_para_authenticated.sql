@@ -1,0 +1,1 @@
+grant select on table public.ai_conversation_summaries to authenticated;

@@ -1,0 +1,1 @@
+alter table public.ai_messages enable row level security;

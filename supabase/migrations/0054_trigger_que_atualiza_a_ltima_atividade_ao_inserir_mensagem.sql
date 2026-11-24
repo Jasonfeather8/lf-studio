@@ -1,0 +1,1 @@
+create trigger ai_messages_touch_conversation after insert on public.ai_messages for each row execute function public.touch_ai_conversation();

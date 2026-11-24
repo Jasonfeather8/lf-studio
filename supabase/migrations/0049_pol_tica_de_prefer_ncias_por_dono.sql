@@ -1,0 +1,1 @@
+create policy "ai_user_settings_owner_all" on public.ai_user_settings for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());

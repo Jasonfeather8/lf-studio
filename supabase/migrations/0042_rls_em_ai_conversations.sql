@@ -1,0 +1,1 @@
+alter table public.ai_conversations enable row level security;

@@ -1,0 +1,1 @@
+create policy "ai_conversations_owner_all" on public.ai_conversations for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());

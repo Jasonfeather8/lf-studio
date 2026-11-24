@@ -1,0 +1,1 @@
+create trigger ai_conversation_summaries_set_updated_at before update on public.ai_conversation_summaries for each row execute function public.set_updated_at();

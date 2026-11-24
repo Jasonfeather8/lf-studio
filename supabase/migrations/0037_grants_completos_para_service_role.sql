@@ -1,0 +1,1 @@
+grant select, insert, update, delete on table public.ai_conversations, public.ai_messages, public.ai_conversation_summaries, public.ai_user_settings to service_role;

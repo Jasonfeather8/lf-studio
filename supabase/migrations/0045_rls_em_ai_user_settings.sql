@@ -1,0 +1,1 @@
+alter table public.ai_user_settings enable row level security;

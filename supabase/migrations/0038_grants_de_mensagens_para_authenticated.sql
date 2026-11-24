@@ -1,0 +1,1 @@
+grant select, insert, delete on table public.ai_messages to authenticated;

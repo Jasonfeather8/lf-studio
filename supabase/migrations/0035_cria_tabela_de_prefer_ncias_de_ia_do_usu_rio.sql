@@ -1,0 +1,1 @@
+create table public.ai_user_settings (user_id uuid primary key references public.profiles(id) on delete cascade, custom_prompt text not null default '', assistant_name text, created_at timestamptz not null default now(), updated_at timestamptz not null default now());

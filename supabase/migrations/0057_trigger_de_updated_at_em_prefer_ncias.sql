@@ -1,0 +1,1 @@
+create trigger ai_user_settings_set_updated_at before update on public.ai_user_settings for each row execute function public.set_updated_at();

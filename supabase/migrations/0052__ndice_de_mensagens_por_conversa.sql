@@ -1,0 +1,1 @@
+create index if not exists idx_ai_messages_conversation_created on public.ai_messages (conversation_id, created_at);

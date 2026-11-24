@@ -1,0 +1,1 @@
+create policy "ai_messages_owner_all" on public.ai_messages for all to authenticated using (exists (select 1 from public.ai_conversations c where c.id = ai_messages.conversation_id and c.user_id = auth.uid())) with check (exists (select 1 from public.ai_conversations c where c.id = ai_messages.conversation_id and c.user_id = auth.uid()));

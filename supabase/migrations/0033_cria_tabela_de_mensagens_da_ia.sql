@@ -1,0 +1,1 @@
+create table public.ai_messages (id uuid primary key default gen_random_uuid(), conversation_id uuid not null references public.ai_conversations(id) on delete cascade, role text not null, content text not null default '', tool_calls jsonb, tokens integer, created_at timestamptz not null default now(), constraint ai_messages_role_check check (role in ('user','assistant','tool')));

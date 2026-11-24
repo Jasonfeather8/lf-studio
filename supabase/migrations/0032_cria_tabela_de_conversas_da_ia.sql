@@ -1,0 +1,1 @@
+create table public.ai_conversations (id uuid primary key default gen_random_uuid(), user_id uuid not null references public.profiles(id) on delete cascade, title text not null default 'Nova conversa', created_at timestamptz not null default now(), updated_at timestamptz not null default now(), last_activity_at timestamptz not null default now());
