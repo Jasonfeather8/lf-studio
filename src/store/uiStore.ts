@@ -23,6 +23,10 @@ interface UIState {
   isHistoryDrawerOpen: boolean;
   setHistoryDrawerOpen: (isOpen: boolean) => void;
 
+  // Painel de conversa com a Inteligência Artificial
+  isChatOpen: boolean;
+  setChatOpen: (isOpen: boolean) => void;
+
   setCompanyWhatsapp: (phone: string) => void;
 
   // Actions
@@ -59,6 +63,8 @@ export const useUIStore = create<UIState>()(
       companyWhatsapp: '',
       isHistoryDrawerOpen: false,
       setHistoryDrawerOpen: (isOpen) => set({ isHistoryDrawerOpen: isOpen }),
+      isChatOpen: false,
+      setChatOpen: (isOpen) => set({ isChatOpen: isOpen }),
       setCompanyWhatsapp: (phone) => set({ companyWhatsapp: phone }),
 
       setRoute: (route) => set({ currentRoute: route }),
@@ -120,6 +126,7 @@ export const useUIStore = create<UIState>()(
         scrollPositions: state.scrollPositions,
         companyWhatsapp: state.companyWhatsapp,
         isHistoryDrawerOpen: state.isHistoryDrawerOpen,
+        isChatOpen: state.isChatOpen,
       }),
     }
   )

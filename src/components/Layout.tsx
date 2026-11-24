@@ -21,8 +21,11 @@ import {
   ChevronLeft,
   Smartphone,
   ShieldCheck,
-  Globe
+  Globe,
+  Sparkles
  } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import AiChatPanel from './ai/AiChatPanel';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -32,6 +35,8 @@ export default function Layout({ children }: LayoutProps) {
   const {
     searchPatientQuery,
     setSearchPatientQuery,
+    isChatOpen,
+    setChatOpen,
   } = useUIStore();
   const { user, role, signOut } = useAuth();
   const location = useLocation();
@@ -190,23 +195,40 @@ export default function Layout({ children }: LayoutProps) {
 
   // 2. DESKTOP SIDEBAR LAYOUT FOR PROFESSIONALS (ADMIN / SUPER ADMIN)
 
-  const adminGroups = [
+  interface SidebarItem {
+    id: string;
+    label: string;
+    icon: LucideIcon;
+    /** Rota aberta pelo item. Ausente quando o item dispara outra ação. */
+    route?: string;
+    /** Abre o painel de conversa em vez de navegar. */
+    opensChat?: boolean;
+  }
+
+  interface SidebarGroup {
+    title: string;
+    roles: string[];
+    items: SidebarItem[];
+  }
+
+  const adminGroups: SidebarGroup[] = [
     {
       title: 'Gestão Admin',
       roles: ['super_admin'],
       items: [
-        { id: 'admin', label: 'Profissionais', icon: ShieldCheck, route: 'admin' as const },
-        { id: 'admin/exercises', label: 'Bibl. Global', icon: Globe, route: 'admin/exercises' as const },
+        { id: 'admin', label: 'Profissionais', icon: ShieldCheck, route: 'admin' },
+        { id: 'admin/exercises', label: 'Bibl. Global', icon: Globe, route: 'admin/exercises' },
       ]
     },
     {
       title: 'Profissional',
       roles: ['admin', 'super_admin'],
       items: [
-        { id: 'dashboard', label: 'Painel', icon: LayoutDashboard, route: 'dashboard' as const },
-        { id: 'patients', label: 'Pacientes', icon: Users, route: 'patients' as const },
-        { id: 'exercises', label: 'Exercícios', icon: Dumbbell, route: 'exercises' as const },
-        { id: 'settings', label: 'Configurações', icon: Settings, route: 'settings' as const },
+        { id: 'dashboard', label: 'Painel', icon: LayoutDashboard, route: 'dashboard' },
+        { id: 'patients', label: 'Pacientes', icon: Users, route: 'patients' },
+        { id: 'exercises', label: 'Exercícios', icon: Dumbbell, route: 'exercises' },
+        { id: 'settings', label: 'Configurações', icon: Settings, route: 'settings' },
+        { id: 'ai', label: 'Inteligência Artificial', icon: Sparkles, opensChat: true },
       ]
     }
   ];
@@ -217,18 +239,17 @@ export default function Layout({ children }: LayoutProps) {
       {/* {(role === 'admin' || role === 'super_admin') && <FlowTestSuite />} */}
 
       {/* Mobile Menu Overlay */}
-      {isMobileMenuOpen && (
-        <div 
+      {isMobileMenuOpen && !isChatOpen && (
+        <div
           className="fixed inset-0 bg-black/50 z-30 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
-      {/* Sidebar Navigation */}
-      <aside 
+      {/* Sidebar Navigation — escondida enquanto o painel de conversa está aberto */}
+      <aside
         className={`fixed left-0 top-0 h-screen bg-surface-container-lowest dark:bg-neutral-900 border-r border-surface-container-high dark:border-neutral-800 flex flex-col py-6 z-40 transition-all duration-300 ease-in-out
-          ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} 
-          lg:translate-x-0 
+          ${isChatOpen ? 'hidden' : `${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}
           ${isSidebarExpanded ? 'w-64' : 'w-20'}
         `}
       >
@@ -266,13 +287,20 @@ export default function Layout({ children }: LayoutProps) {
 
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const isActive = currentRoute === item.id;
+                  const isActive = item.opensChat ? isChatOpen : currentRoute === item.id;
                   return (
                     <button
                       key={item.id}
                       onClick={() => {
-                        setRoute(item.route);
-                        if (window.innerWidth < 1024) setIsMobileMenuOpen(false);
+                        if (item.opensChat) {
+                          setIsMobileMenuOpen(false);
+                          setChatOpen(true);
+                          return;
+                        }
+                        if (item.route) {
+                          setRoute(item.route);
+                          if (window.innerWidth < 1024) setIsMobileMenuOpen(false);
+                        }
                       }}
                       className={`w-full flex items-center gap-3 py-3 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer ${
                         isActive
@@ -303,8 +331,15 @@ export default function Layout({ children }: LayoutProps) {
         </div>
       </aside>
 
+      {/* Painel de conversa com a Inteligência Artificial */}
+      {isChatOpen && (
+        <aside className="fixed left-0 top-0 h-screen w-full lg:w-[26rem] z-50 flex flex-col border-r border-surface-container-high dark:border-neutral-800 transition-all duration-300 ease-in-out">
+          <AiChatPanel onClose={() => setChatOpen(false)} />
+        </aside>
+      )}
+
       {/* Main Container */}
-      <div className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out ${isSidebarExpanded ? 'lg:pl-64' : 'lg:pl-20'}`}>
+      <div className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out ${isChatOpen ? 'lg:pl-[26rem]' : isSidebarExpanded ? 'lg:pl-64' : 'lg:pl-20'}`}>
         {/* Top Header */}
         <header className="h-20 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-md border-b border-slate-200 dark:border-neutral-800 shadow-xs flex justify-between items-center px-4 lg:px-10 sticky top-0 z-30 transition-colors">
           <div className="flex items-center gap-4">
@@ -315,12 +350,14 @@ export default function Layout({ children }: LayoutProps) {
                <Menu className="w-5 h-5" />
             </button>
             
-            <button 
-              onClick={() => setIsSidebarExpanded(!isSidebarExpanded)} 
-              className="hidden lg:flex p-2 text-on-surface-variant hover:bg-surface-container-low dark:hover:bg-neutral-800 rounded-lg cursor-pointer"
-            >
-               <Menu className="w-5 h-5" />
-            </button>
+            {!isChatOpen && (
+              <button
+                onClick={() => setIsSidebarExpanded(!isSidebarExpanded)}
+                className="hidden lg:flex p-2 text-on-surface-variant hover:bg-surface-container-low dark:hover:bg-neutral-800 rounded-lg cursor-pointer"
+              >
+                 <Menu className="w-5 h-5" />
+              </button>
+            )}
 
             <h2 className="text-lg font-bold text-primary dark:text-primary-fixed-dim capitalize hidden sm:block">
                Painel de Controle

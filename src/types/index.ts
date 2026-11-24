@@ -137,3 +137,37 @@ export interface RecentWorkout {
   status: string;
   avatar: string;
 }
+
+/* ------------------------------------------------------------------ *
+ * Módulo de Inteligência Artificial
+ * ------------------------------------------------------------------ */
+
+export type AiChatMessageRole = 'user' | 'assistant';
+
+/** Habilidade executada durante uma resposta, exibida de forma discreta. */
+export interface AiChatToolRun {
+  name: string;
+  ok: boolean;
+}
+
+export interface AiChatMessage {
+  id: string;
+  role: AiChatMessageRole;
+  content: string;
+  created_at: string;
+  tools?: AiChatToolRun[];
+}
+
+/** Etapas informadas pela função de chat enquanto ela trabalha. */
+export type AiChatStage = 'thinking' | 'tool_call' | 'tool_result' | 'reading_document';
+
+export interface AiChatStatus {
+  stage: AiChatStage;
+  label: string;
+}
+
+export interface AiChatError {
+  code: string;
+  message: string;
+  retryable: boolean;
+}
