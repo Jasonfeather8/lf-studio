@@ -1,0 +1,1 @@
+revoke all on table public.cron_secrets from anon, authenticated

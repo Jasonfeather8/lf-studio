@@ -1,0 +1,1 @@
+alter table public.cron_secrets enable row level security
