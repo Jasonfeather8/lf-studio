@@ -1,0 +1,1 @@
+revoke insert, update, delete, truncate, references, trigger on table public.asaas_webhook_events from anon

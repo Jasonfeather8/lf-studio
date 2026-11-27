@@ -1,0 +1,1 @@
+revoke insert, update, delete, truncate, references, trigger on table public.plans from anon

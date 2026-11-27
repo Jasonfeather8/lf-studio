@@ -1,0 +1,1 @@
+revoke insert, update, delete, truncate, references, trigger on table public.subscription_payments from anon
