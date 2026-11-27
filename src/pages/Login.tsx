@@ -1,59 +1,37 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { motion } from 'motion/react';
 import { useAuth } from '@/contexts/AuthContext';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, Loader2, UserPlus, LogIn } from 'lucide-react';
 import logo from '../assets/logo.png';
-
-const hasRecoveryRedirect = () => {
-  if (typeof window === 'undefined') return false;
-
-  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-  const queryParams = new URLSearchParams(window.location.search);
-  return hashParams.get('type') === 'recovery' || queryParams.get('type') === 'recovery';
-};
+import { rememberPasswordRecoveryRequest } from '@/utils/passwordRecovery';
 
 export default function Login() {
   const { session, loading: authLoading } = useAuth();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [crefito, setCrefito] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
-  const [isRecovering, setIsRecovering] = useState(hasRecoveryRedirect);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(
+    location.state?.passwordUpdated ? 'Senha atualizada com sucesso. Entre com sua nova senha.' : null,
+  );
 
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsRecovering(true);
-        setIsRegistering(false);
-        setError(null);
-        setSuccess(null);
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  if (!isRecovering && !authLoading && session) {
+  if (!authLoading && session) {
     return <Navigate to="/" replace />;
   }
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleLogin = async (event: React.FormEvent) => {
+    event.preventDefault();
     setIsSubmitting(true);
     setError(null);
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error) {
       setError('E-mail ou senha inválidos.');
@@ -61,20 +39,19 @@ export default function Login() {
     }
   };
 
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleRegister = async (event: React.FormEvent) => {
+    event.preventDefault();
     setIsSubmitting(true);
     setError(null);
 
-    // Registro do Fisioterapeuta
-    const { data, error } = await supabase.auth.signUp({
+    const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: {
           nome_completo: fullName,
-          role: 'admin', // Standard role for new professionals
-          crefito: crefito,
+          role: 'admin',
+          crefito,
         },
       },
     });
@@ -86,7 +63,6 @@ export default function Login() {
       setSuccess('Conta criada com sucesso! Você já pode entrar.');
       setIsRegistering(false);
       setIsSubmitting(false);
-      // Limpar campos
       setPassword('');
     }
   };
@@ -102,43 +78,15 @@ export default function Login() {
     }
 
     setIsSubmitting(true);
+    rememberPasswordRecoveryRequest();
     const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
-      redirectTo: `${window.location.origin}/login`,
+      redirectTo: `${window.location.origin}/reset-password`,
     });
 
     if (error) {
       setError('Não foi possível enviar o e-mail de redefinição. Tente novamente.');
     } else {
-      setSuccess('Se houver uma conta associada a este e-mail, enviaremos um link para redefinir sua senha.');
-    }
-    setIsSubmitting(false);
-  };
-
-  const handlePasswordRecovery = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSuccess(null);
-
-    if (!password) {
-      setError('Informe uma nova senha.');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError('As senhas não coincidem.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    const { error } = await supabase.auth.updateUser({ password });
-
-    if (error) {
-      setError('Não foi possível atualizar sua senha. Tente novamente.');
-    } else {
-      setSuccess('Senha atualizada com sucesso! Você já pode entrar.');
-      setPassword('');
-      setConfirmPassword('');
-      setIsRecovering(false);
+      setSuccess('Se houver uma conta associada a este e-mail, enviaremos um link que abrirá a tela para definir uma nova senha.');
     }
     setIsSubmitting(false);
   };
@@ -155,7 +103,7 @@ export default function Login() {
             <img src={logo} alt="LF Studio" className="w-full h-full object-contain" />
           </div>
           <p className="text-slate-400 dark:text-neutral-500 font-black text-[10px] uppercase tracking-[0.2em] mt-2">
-            {isRecovering ? 'Redefinir Senha' : isRegistering ? 'Cadastro de Profissional' : 'Plataforma de Reabilitação'}
+            {isRegistering ? 'Cadastro de Profissional' : 'Plataforma de Reabilitação'}
           </p>
         </div>
 
@@ -169,8 +117,8 @@ export default function Login() {
           </motion.p>
         )}
 
-        <form onSubmit={isRecovering ? handlePasswordRecovery : isRegistering ? handleRegister : handleLogin} className="space-y-4">
-          {!isRecovering && isRegistering && (
+        <form onSubmit={isRegistering ? handleRegister : handleLogin} className="space-y-4">
+          {isRegistering && (
             <>
               <div>
                 <label className="block text-[10px] font-black text-slate-400 dark:text-neutral-500 uppercase tracking-widest mb-1.5 ml-1">Nome Completo</label>
@@ -178,7 +126,7 @@ export default function Login() {
                   type="text"
                   required
                   value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
+                  onChange={(event) => setFullName(event.target.value)}
                   placeholder="Seu nome"
                   className="w-full px-5 py-3.5 bg-slate-50 dark:bg-neutral-850 border border-transparent dark:border-neutral-800 rounded-2xl focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488]/20 transition-all outline-none text-slate-900 dark:text-white font-bold text-sm"
                 />
@@ -189,7 +137,7 @@ export default function Login() {
                   type="text"
                   required
                   value={crefito}
-                  onChange={(e) => setCrefito(e.target.value)}
+                  onChange={(event) => setCrefito(event.target.value)}
                   placeholder="Registro Profissional"
                   className="w-full px-5 py-3.5 bg-slate-50 dark:bg-neutral-850 border border-transparent dark:border-neutral-800 rounded-2xl focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488]/20 transition-all outline-none text-slate-900 dark:text-white font-bold text-sm"
                 />
@@ -197,28 +145,26 @@ export default function Login() {
             </>
           )}
 
-          {!isRecovering && (
-            <div>
-              <label className="block text-[10px] font-black text-slate-400 dark:text-neutral-500 uppercase tracking-widest mb-1.5 ml-1">E-mail Corporativo</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="exemplo@email.com"
-                className="w-full px-5 py-3.5 bg-slate-50 dark:bg-neutral-850 border border-transparent dark:border-neutral-800 rounded-2xl focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488]/20 transition-all outline-none text-slate-900 dark:text-white font-bold text-sm"
-              />
-            </div>
-          )}
+          <div>
+            <label className="block text-[10px] font-black text-slate-400 dark:text-neutral-500 uppercase tracking-widest mb-1.5 ml-1">E-mail Corporativo</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="exemplo@email.com"
+              className="w-full px-5 py-3.5 bg-slate-50 dark:bg-neutral-850 border border-transparent dark:border-neutral-800 rounded-2xl focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488]/20 transition-all outline-none text-slate-900 dark:text-white font-bold text-sm"
+            />
+          </div>
 
           <div>
-            <label className="block text-[10px] font-black text-slate-400 dark:text-neutral-500 uppercase tracking-widest mb-1.5 ml-1">{isRecovering ? 'Nova Senha' : 'Senha'}</label>
+            <label className="block text-[10px] font-black text-slate-400 dark:text-neutral-500 uppercase tracking-widest mb-1.5 ml-1">Senha</label>
             <div className="relative">
               <input
-                type={showPassword ? "text" : "password"}
+                type={showPassword ? 'text' : 'password'}
                 required
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(event) => setPassword(event.target.value)}
                 placeholder="••••••••"
                 className="w-full px-5 py-3.5 bg-slate-50 dark:bg-neutral-850 border border-transparent dark:border-neutral-800 rounded-2xl focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488]/20 transition-all outline-none text-slate-900 dark:text-white font-bold text-sm"
               />
@@ -232,21 +178,7 @@ export default function Login() {
             </div>
           </div>
 
-          {isRecovering && (
-            <div>
-              <label className="block text-[10px] font-black text-slate-400 dark:text-neutral-500 uppercase tracking-widest mb-1.5 ml-1">Confirmar Nova Senha</label>
-              <input
-                type="password"
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full px-5 py-3.5 bg-slate-50 dark:bg-neutral-850 border border-transparent dark:border-neutral-800 rounded-2xl focus:border-[#0D9488] focus:ring-1 focus:ring-[#0D9488]/20 transition-all outline-none text-slate-900 dark:text-white font-bold text-sm"
-              />
-            </div>
-          )}
-
-          {!isRecovering && !isRegistering && (
+          {!isRegistering && (
             <button
               type="button"
               onClick={handleForgotPassword}
@@ -275,42 +207,40 @@ export default function Login() {
             {isSubmitting ? (
               <>
                 <Loader2 size={18} className="animate-spin" />
-                <span>{isRecovering ? 'Atualizando senha...' : isRegistering ? 'Criando conta...' : 'Entrando...'}</span>
+                <span>{isRegistering ? 'Criando conta...' : 'Entrando...'}</span>
               </>
             ) : (
               <>
                 {isRegistering ? <UserPlus size={16} /> : <LogIn size={16} />}
-                <span>{isRecovering ? 'Atualizar senha' : isRegistering ? 'Criar Minha Conta' : 'Entrar'}</span>
+                <span>{isRegistering ? 'Criar Minha Conta' : 'Entrar'}</span>
               </>
             )}
           </button>
         </form>
-        
-        {!isRecovering && (
-          <div className="mt-8 pt-6 border-t border-slate-50 dark:border-neutral-800">
-            <button
-              type="button"
-              onClick={() => {
-                setIsRegistering(!isRegistering);
-                setError(null);
-                setSuccess(null);
-              }}
-              className="w-full py-3.5 rounded-2xl border-2 border-teal-50 dark:border-neutral-800 text-[#0D9488] dark:text-[#52bfa6] hover:bg-teal-50 dark:hover:bg-neutral-800 font-black text-xs uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2"
-            >
-              {isRegistering ? (
-                <>
-                  <LogIn size={14} />
-                  <span>Já possui conta? Fazer login</span>
-                </>
-              ) : (
-                <>
-                  <UserPlus size={14} />
-                  <span>Sou Fisioterapeuta • Criar Conta</span>
-                </>
-              )}
-            </button>
-          </div>
-        )}
+
+        <div className="mt-8 pt-6 border-t border-slate-50 dark:border-neutral-800">
+          <button
+            type="button"
+            onClick={() => {
+              setIsRegistering(!isRegistering);
+              setError(null);
+              setSuccess(null);
+            }}
+            className="w-full py-3.5 rounded-2xl border-2 border-teal-50 dark:border-neutral-800 text-[#0D9488] dark:text-[#52bfa6] hover:bg-teal-50 dark:hover:bg-neutral-800 font-black text-xs uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2"
+          >
+            {isRegistering ? (
+              <>
+                <LogIn size={14} />
+                <span>Já possui conta? Fazer login</span>
+              </>
+            ) : (
+              <>
+                <UserPlus size={14} />
+                <span>Sou Fisioterapeuta • Criar Conta</span>
+              </>
+            )}
+          </button>
+        </div>
 
         <div className="mt-8 text-center">
           <p className="text-[10px] text-slate-400 dark:text-neutral-500 font-bold uppercase tracking-widest">

@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 // Import Pages
 import Login from './pages/Login';
+import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import Patients from './pages/Patients';
 import Exercises from './pages/Exercises';
@@ -17,6 +18,7 @@ import Evolucao from './pages/Evolucao';
 import Settings from './pages/Settings';
 import AdminProfessionals from './pages/AdminProfessionals';
 import AdminGlobalExercises from './pages/AdminGlobalExercises';
+import { isPasswordRecoveryPending } from './utils/passwordRecovery';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -62,6 +64,14 @@ const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode,
   return <Layout>{children}</Layout>;
 };
 
+function PasswordRecoveryGate({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  if (isPasswordRecoveryPending() && pathname !== '/reset-password') {
+    return <Navigate to="/reset-password" replace />;
+  }
+  return <>{children}</>;
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   const { activePatientId } = useUIStore();
@@ -85,68 +95,71 @@ function AppContent() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/" element={<RootRoute />} />
-        
-        {/* Super Admin Routes */}
-        <Route path="/admin" element={
-          <ProtectedRoute allowedRoles={['super_admin']}>
-            <AdminProfessionals />
-          </ProtectedRoute>
-        } />
-        <Route path="/admin/exercises" element={
-          <ProtectedRoute allowedRoles={['super_admin']}>
-            <AdminGlobalExercises />
-          </ProtectedRoute>
-        } />
-        
-        {/* Professional Routes (Admin / Super Admin) */}
-        <Route path="/dashboard" element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <Dashboard />
-          </ProtectedRoute>
-        } />
-        <Route path="/patients" element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <Patients />
-          </ProtectedRoute>
-        } />
-        <Route path="/exercises" element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <Exercises />
-          </ProtectedRoute>
-        } />
-        <Route path="/settings" element={
-          <ProtectedRoute allowedRoles={['admin']}>
-            <Settings />
-          </ProtectedRoute>
-        } />
+      <PasswordRecoveryGate>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/" element={<RootRoute />} />
 
-        {/* Patient Routes (Client only) */}
-        <Route path="/rotina" element={
-          <ProtectedRoute allowedRoles={['client']}>
-            <Dashboard />
-          </ProtectedRoute>
-        } />
-        <Route path="/prontuario" element={
-          <ProtectedRoute allowedRoles={['client']}>
-            <PatientExams />
-          </ProtectedRoute>
-        } />
-        <Route path="/perfil" element={
-          <ProtectedRoute allowedRoles={['client']}>
-            <PatientProfile />
-          </ProtectedRoute>
-        } />
-        <Route path="/evolucao" element={
-          <ProtectedRoute allowedRoles={['client']}>
-            <Evolucao />
-          </ProtectedRoute>
-        } />
-        
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          {/* Super Admin Routes */}
+          <Route path="/admin" element={
+            <ProtectedRoute allowedRoles={['super_admin']}>
+              <AdminProfessionals />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/exercises" element={
+            <ProtectedRoute allowedRoles={['super_admin']}>
+              <AdminGlobalExercises />
+            </ProtectedRoute>
+          } />
+
+          {/* Professional Routes (Admin / Super Admin) */}
+          <Route path="/dashboard" element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <Dashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/patients" element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <Patients />
+            </ProtectedRoute>
+          } />
+          <Route path="/exercises" element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <Exercises />
+            </ProtectedRoute>
+          } />
+          <Route path="/settings" element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <Settings />
+            </ProtectedRoute>
+          } />
+
+          {/* Patient Routes (Client only) */}
+          <Route path="/rotina" element={
+            <ProtectedRoute allowedRoles={['client']}>
+              <Dashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/prontuario" element={
+            <ProtectedRoute allowedRoles={['client']}>
+              <PatientExams />
+            </ProtectedRoute>
+          } />
+          <Route path="/perfil" element={
+            <ProtectedRoute allowedRoles={['client']}>
+              <PatientProfile />
+            </ProtectedRoute>
+          } />
+          <Route path="/evolucao" element={
+            <ProtectedRoute allowedRoles={['client']}>
+              <Evolucao />
+            </ProtectedRoute>
+          } />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </PasswordRecoveryGate>
       
       <DeleteConfirmModal />
     </BrowserRouter>
