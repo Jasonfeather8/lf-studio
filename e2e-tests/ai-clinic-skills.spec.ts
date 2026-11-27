@@ -1,14 +1,16 @@
-import { test, expect, Locator } from "@playwright/test";
+import { test, expect, Locator, Page } from "@playwright/test";
 import { abrirPainel, entrarComoAdmin } from "./fixtures/admin-session";
 import {
   buscar,
   inserir,
   inserirRetornando,
   lerTokenDaSessao,
+  SUPABASE_KEY,
+  SUPABASE_URL,
   uidDoToken,
 } from "./fixtures/ai-data";
 
-// São cinco conversas com o modelo, cada uma com ida e volta de ferramentas.
+// São sete conversas com o modelo, cada uma com ida e volta de ferramentas.
 test.setTimeout(600000);
 
 /** Envia uma mensagem e devolve a bolha com a nova resposta do modelo. */
@@ -24,6 +26,97 @@ async function perguntar(painel: Locator, texto: string): Promise<Locator> {
   const resposta = painel.getByTestId("ai-message-assistant").nth(jaExistentes);
   await expect(resposta).toHaveText(/\w{2,}/, { timeout: 240000 });
   return resposta;
+}
+
+/** Cria um paciente pelo caminho do app (create-user + ficha) e devolve o id. */
+async function criarPaciente(
+  page: Page,
+  token: string,
+  uid: string,
+  nome: string,
+  email: string,
+): Promise<string> {
+  const criacao = await page.request.post(`${SUPABASE_URL}/functions/v1/create-user`, {
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    data: {
+      email,
+      password: "TesteIa2026!",
+      nome_completo: nome,
+      documento_cpf: "123.456.789-00",
+      telefone: "(11) 90000-0000",
+      physio_id: uid,
+      role: "client",
+    },
+  });
+  expect(
+    criacao.ok(),
+    `create-user devolveu ${criacao.status()}: ${await criacao.text()}`,
+  ).toBeTruthy();
+
+  const { user } = (await criacao.json()) as { user: { id: string } };
+
+  const [paciente] = await inserirRetornando(page, token, "patients", [
+    {
+      profile_id: user.id,
+      physio_id: uid,
+      patologia_principal: "Lesão de manguito rotador direito",
+      observacoes_clinicas: "Acompanhamento semanal.",
+      status: "ativo",
+    },
+  ]);
+
+  return paciente.id as string;
+}
+
+/** Exercício, prescrição e histórico de execução do paciente. */
+async function semearHistorico(
+  page: Page,
+  token: string,
+  uid: string,
+  pacienteId: string,
+  sessoes: Array<{ diasAtras: number; borg: number; dor: boolean }>,
+): Promise<void> {
+  const [exercicio] = await inserirRetornando(page, token, "exercises", [
+    {
+      physio_id: uid,
+      nome: "Elevação de ombro assistida",
+      descricao: "Elevação do braço com apoio de bastão, até o limite sem dor.",
+      status: "ativo",
+    },
+  ]);
+
+  const [prescricao] = await inserirRetornando(page, token, "prescriptions", [
+    { patient_id: pacienteId, physio_id: uid, titulo: "Protocolo Ombro" },
+  ]);
+
+  const [item] = await inserirRetornando(page, token, "prescription_exercises", [
+    {
+      prescription_id: prescricao.id,
+      exercise_id: exercicio.id,
+      series: 3,
+      repeticoes: 12,
+      tempo_descanso: 45,
+    },
+  ]);
+
+  const agora = Date.now();
+  await inserir(
+    page,
+    token,
+    "patient_adherence",
+    sessoes.map((sessao) => ({
+      patient_id: pacienteId,
+      prescription_exercise_id: item.id,
+      data_execucao: new Date(agora - sessao.diasAtras * 24 * 3600 * 1000).toISOString(),
+      borg_rating: sessao.borg,
+      sentiu_dor: sessao.dor,
+      dor_relato: sessao.dor ? "Dor 7/10 ao final da série" : null,
+    })),
+  );
 }
 
 test("cadastro, prescrição e leitura de ficha pelas skills da clínica", async ({ page }) => {
@@ -152,4 +245,77 @@ test("cadastro, prescrição e leitura de ficha pelas skills da clínica", async
   await expect(leitura).toContainText(/resson/i);
   await expect(leitura).toContainText(/borg|esfor/i);
   await expect(leitura).toContainText(/el[áa]stico|eleva[çc][ãa]o/i);
+});
+
+test("a IA avisa sozinha quando os dados do paciente pioram", async ({ page }) => {
+  const sufixo = Date.now();
+  await entrarComoAdmin(page, `admin-alerta-${sufixo}@lfstudio-teste.com`);
+  const painel = await abrirPainel(page);
+  const token = await lerTokenDaSessao(page);
+  const uid = uidDoToken(token);
+
+  // T-D12: frequência caindo, esforço subindo e dor nas últimas sessões.
+  const paciente = await criarPaciente(
+    page,
+    token,
+    uid,
+    "Carla Mendes",
+    `paciente-alerta-${sufixo}@lfstudio-teste.com`,
+  );
+  await semearHistorico(page, token, uid, paciente, [
+    { diasAtras: 30, borg: 4, dor: false },
+    { diasAtras: 28, borg: 5, dor: false },
+    { diasAtras: 26, borg: 5, dor: false },
+    { diasAtras: 24, borg: 6, dor: false },
+    { diasAtras: 22, borg: 6, dor: false },
+    { diasAtras: 5, borg: 8, dor: true },
+    { diasAtras: 2, borg: 9, dor: true },
+  ]);
+
+  // Pergunta neutra: o aviso tem de vir por conta da própria IA.
+  const resposta = await perguntar(
+    painel,
+    "Como está a paciente Carla Mendes nas últimas semanas?",
+  );
+
+  await expect(resposta).toContainText(
+    /aten[çc][ãa]o|alerta|preocup|recomend|sugir|importante|cuidado/i,
+  );
+  await expect(resposta).toContainText(/borg|dor/i);
+});
+
+test("a IA não inventa alerta quando os dados estão normais", async ({ page }) => {
+  const sufixo = Date.now();
+  await entrarComoAdmin(page, `admin-sem-alerta-${sufixo}@lfstudio-teste.com`);
+  const painel = await abrirPainel(page);
+  const token = await lerTokenDaSessao(page);
+  const uid = uidDoToken(token);
+
+  // T-D13: frequência regular, esforço estável e nenhuma dor relatada.
+  const paciente = await criarPaciente(
+    page,
+    token,
+    uid,
+    "Diego Ramos",
+    `paciente-estavel-${sufixo}@lfstudio-teste.com`,
+  );
+  await semearHistorico(page, token, uid, paciente, [
+    { diasAtras: 21, borg: 3, dor: false },
+    { diasAtras: 18, borg: 4, dor: false },
+    { diasAtras: 15, borg: 3, dor: false },
+    { diasAtras: 12, borg: 4, dor: false },
+    { diasAtras: 9, borg: 3, dor: false },
+    { diasAtras: 6, borg: 4, dor: false },
+    { diasAtras: 3, borg: 3, dor: false },
+  ]);
+
+  const resposta = await perguntar(
+    painel,
+    "Os números do paciente Diego Ramos mostram algum sinal de alerta? Responda com base nos dados.",
+  );
+
+  await expect(resposta).toContainText(
+    /n[ãa]o h[áa]|nenhum|sem sinal|sem alerta|nada anormal|dentro do esperado|est[áa]vel|normal/i,
+  );
+  await expect(resposta).toContainText(/borg|sess[õo]es|esfor[çc]o|n[úu]meros/i);
 });
