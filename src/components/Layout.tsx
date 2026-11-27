@@ -248,6 +248,7 @@ export default function Layout({ children }: LayoutProps) {
 
       {/* Sidebar Navigation — escondida enquanto o painel de conversa está aberto */}
       <aside
+        data-testid="app-sidebar"
         className={`fixed left-0 top-0 h-screen bg-surface-container-lowest dark:bg-neutral-900 border-r border-surface-container-high dark:border-neutral-800 flex flex-col py-6 z-40 transition-all duration-300 ease-in-out
           ${isChatOpen ? 'hidden' : `${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}
           ${isSidebarExpanded ? 'w-64' : 'w-20'}
@@ -333,7 +334,10 @@ export default function Layout({ children }: LayoutProps) {
 
       {/* Painel de conversa com a Inteligência Artificial */}
       {isChatOpen && (
-        <aside className="fixed left-0 top-0 h-screen w-full lg:w-[26rem] z-50 flex flex-col border-r border-surface-container-high dark:border-neutral-800 transition-all duration-300 ease-in-out">
+        <aside
+          data-testid="ai-chat-panel"
+          className="fixed left-0 top-0 h-screen w-full lg:w-[26rem] z-50 flex flex-col border-r border-surface-container-high dark:border-neutral-800 transition-all duration-300 ease-in-out"
+        >
           <AiChatPanel onClose={() => setChatOpen(false)} />
         </aside>
       )}
@@ -343,8 +347,9 @@ export default function Layout({ children }: LayoutProps) {
         {/* Top Header */}
         <header className="h-20 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-md border-b border-slate-200 dark:border-neutral-800 shadow-xs flex justify-between items-center px-4 lg:px-10 sticky top-0 z-30 transition-colors">
           <div className="flex items-center gap-4">
-            <button 
-              onClick={() => setIsMobileMenuOpen(true)} 
+            <button
+              onClick={() => setIsMobileMenuOpen(true)}
+              aria-label="Abrir menu"
               className="lg:hidden p-2 text-on-surface-variant hover:bg-surface-container-low dark:hover:bg-neutral-800 rounded-lg cursor-pointer"
             >
                <Menu className="w-5 h-5" />
