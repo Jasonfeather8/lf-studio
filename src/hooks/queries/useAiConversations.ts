@@ -79,14 +79,26 @@ export function useAiConversations() {
   }, []);
 
   const startNew = useCallback(async () => {
-    const created = await createConversation();
     const store = useChatStore.getState();
 
-    store.setMessages([]);
-    store.setError(null);
-    store.clearProgress();
-    store.setConversationId(created.id);
-    store.markInitialized();
+    // Enquanto a conversa é criada o envio fica bloqueado, como acontece ao
+    // carregar o histórico. Sem isso o primeiro pedido podia sair antes de a
+    // conversa existir e a criação tardia substituía as mensagens da tela,
+    // descartando o pedido e a resposta que já estava chegando.
+    store.setLoadingMessages(true);
+
+    try {
+      const created = await createConversation();
+      const current = useChatStore.getState();
+
+      current.setMessages([]);
+      current.setError(null);
+      current.clearProgress();
+      current.setConversationId(created.id);
+      current.markInitialized();
+    } finally {
+      useChatStore.getState().setLoadingMessages(false);
+    }
   }, [createConversation]);
 
   const rename = useCallback(
