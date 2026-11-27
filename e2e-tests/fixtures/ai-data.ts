@@ -47,10 +47,28 @@ export async function inserir(
   tabela: string,
   linhas: unknown,
 ): Promise<void> {
+  await inserirRetornando(page, token, tabela, linhas);
+}
+
+/** Igual a `inserir`, mas devolve as linhas gravadas (para reusar os ids). */
+export async function inserirRetornando(
+  page: Page,
+  token: string,
+  tabela: string,
+  linhas: unknown,
+): Promise<any[]> {
   const resposta = await page.request.post(`${SUPABASE_URL}/rest/v1/${tabela}`, {
-    headers: { ...cabecalhos(token), Prefer: "return=minimal" },
+    headers: { ...cabecalhos(token), Prefer: "return=representation" },
     data: linhas,
   });
   const detalhe = resposta.ok() ? "" : ` — ${await resposta.text()}`;
   expect(resposta.ok(), `POST ${tabela} devolveu ${resposta.status()}${detalhe}`).toBeTruthy();
+  return (await resposta.json()) as any[];
+}
+
+/** Identificador do usuário logado, lido do próprio token da sessão. */
+export function uidDoToken(token: string): string {
+  const payload = token.split(".")[1];
+  const dados = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+  return dados.sub as string;
 }
