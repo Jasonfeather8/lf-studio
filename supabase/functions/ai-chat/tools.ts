@@ -452,7 +452,11 @@ export const buildToolDefinitions = (role: AppRole): Array<Record<string, unknow
                 bunny_video_id: { type: 'string' },
                 bunny_library_id: { type: 'string' },
                 bunny_status: { type: 'integer' },
-                bunny_status_label: { type: 'string' },
+                bunny_status_label: {
+                  type: 'string',
+                  enum: ['Enviando', 'Processando', 'Concluído', 'Erro', 'Indisponível'],
+                  description: 'Situação do vídeo. Padrão: Enviando.',
+                },
                 thumbnail_url: { type: 'string' },
               },
               required: ['bunny_video_id', 'bunny_library_id'],
