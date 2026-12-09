@@ -1,5 +1,6 @@
 import PatientFormModal from './PatientFormModal';
 import PatientActionsMenu from './PatientActionsMenu';
+import UpgradeModal from '../UpgradeModal';
 import React, { useState, useMemo } from 'react';
 import { 
   Search, Plus, MoreVertical, Edit, Trash2, ChevronLeft, ChevronRight
@@ -7,14 +8,17 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { useUIStore } from '../../store/uiStore';
 import { Patient } from '../../types';
-import { 
+import {
   usePatientsQuery, useCreatePatientMutation, useUpdatePatientMutation, useDeletePatientMutation,
-  useProfilesQuery } from '../../hooks';
+  useProfilesQuery, useMyPlanLimits } from '../../hooks';
 import Button from '../ui/Button';
 import { profileService } from '../../services/profileService';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function PatientListView({ triggerToast }: { triggerToast: (message: string, patientId?: string, type?: 'success' | 'info') => void }) {
   const { searchPatientQuery, setSearchPatientQuery, setActivePatientId, openDeleteModal } = useUIStore();
+  const { user } = useAuth();
+  const { plan, limit, reached } = useMyPlanLimits(user?.id);
   const [page, setPage] = useState(1);
   const itemsPerPage = 50;
 
@@ -26,6 +30,7 @@ export default function PatientListView({ triggerToast }: { triggerToast: (messa
   const [activeTab, setActiveTab] = useState<'ativo' | 'inativo'>('ativo');
 
   const [activeKebabId, setActiveKebabId] = useState<string | null>(null);
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     nome_completo: '',
@@ -85,6 +90,10 @@ export default function PatientListView({ triggerToast }: { triggerToast: (messa
   }, [formData, editingPatient]);
 
   const handleOpenNewPatientModal = () => {
+    if (reached) {
+      setUpgradeModalOpen(true);
+      return;
+    }
     setEditingPatient(null);
     setFormData({
       nome_completo: '',
@@ -164,6 +173,22 @@ export default function PatientListView({ triggerToast }: { triggerToast: (messa
       'Inativar Paciente',
       `Deseja inativar "${profile?.nome_completo}"?`,
       () => deletePatientMutation.mutate(patient.id)
+    );
+  };
+
+  const handleReactivatePatient = (patient: Patient, patientName: string | undefined, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setActiveKebabId(null);
+    if (reached) {
+      setUpgradeModalOpen(true);
+      return;
+    }
+    updatePatientMutation.mutate(
+      { id: patient.id, updates: { status: 'ativo' } },
+      {
+        onSuccess: () => triggerToast(`Paciente ${patientName} reativado!`),
+        onError: (err: Error) => alert(`Erro: ${err.message}`),
+      }
     );
   };
 
@@ -264,12 +289,7 @@ export default function PatientListView({ triggerToast }: { triggerToast: (messa
                       onEdit={(e) => handleOpenEditPatientModal(p, e)}
                       onDelete={(e) => handleInactivatePatient(p, e)}
                       status={p.status}
-                      onReactivate={(e) => {
-                        e.stopPropagation();
-                        updatePatientMutation.mutate({ id: p.id, updates: { status: 'ativo' } });
-                        triggerToast(`Paciente ${prof?.nome_completo} reativado!`);
-                        setActiveKebabId(null);
-                      }}
+                      onReactivate={(e) => handleReactivatePatient(p, prof?.nome_completo, e)}
                     />
                   </td>
                 </tr>
@@ -304,12 +324,7 @@ export default function PatientListView({ triggerToast }: { triggerToast: (messa
                       onEdit={(e) => handleOpenEditPatientModal(p, e)}
                       onDelete={(e) => handleInactivatePatient(p, e)}
                       status={p.status}
-                      onReactivate={(e) => {
-                        e.stopPropagation();
-                        updatePatientMutation.mutate({ id: p.id, updates: { status: 'ativo' } });
-                        triggerToast(`Paciente ${prof?.nome_completo} reativado!`);
-                        setActiveKebabId(null);
-                      }}
+                      onReactivate={(e) => handleReactivatePatient(p, prof?.nome_completo, e)}
                     />
                   </div>
                 </div>
@@ -385,6 +400,15 @@ export default function PatientListView({ triggerToast }: { triggerToast: (messa
         handleCpfChange={handleCpfChange}
         handlePhoneChange={handlePhoneChange}
       />
+
+      {plan && limit !== null && (
+        <UpgradeModal
+          isOpen={upgradeModalOpen}
+          onClose={() => setUpgradeModalOpen(false)}
+          limit={limit}
+          planName={plan.name}
+        />
+      )}
     </div>
   );
 }

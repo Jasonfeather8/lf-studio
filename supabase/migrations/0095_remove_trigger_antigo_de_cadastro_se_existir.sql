@@ -1,0 +1,1 @@
+drop trigger if exists patients_enforce_limit_on_insert on public.patients;
