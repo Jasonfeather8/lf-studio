@@ -5,6 +5,7 @@ import ThemeToggle from './ThemeToggle';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import SplashScreen from './SplashScreen';
+import SubscriptionAlertBanner from './SubscriptionAlertBanner';
 import logo from '../assets/logo.png';
 import {
   LayoutDashboard,
@@ -407,7 +408,10 @@ export default function Layout({ children }: LayoutProps) {
         </header>
 
         <main className="flex-1 bg-dots bg-[#f8fafc] dark:bg-neutral-950 p-4 lg:p-10 transition-colors">
-          <div className="max-w-[1200px] mx-auto">{children}</div>
+          <div className="max-w-[1200px] mx-auto">
+            {(role === 'admin' || role === 'super_admin') && <SubscriptionAlertBanner />}
+            {children}
+          </div>
         </main>
       </div>
     </div>
