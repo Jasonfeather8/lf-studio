@@ -73,3 +73,21 @@ export function useDeletePatientMutation() {
     },
   });
 }
+
+/** Quantidade de pacientes ativos do profissional — base do limite do plano. */
+export function useActivePatientCountQuery(physioId?: string) {
+  return useQuery({
+    queryKey: [...KEYS.PATIENTS, 'active-count', physioId],
+    enabled: !!physioId,
+    queryFn: async (): Promise<number> => {
+      const { count, error } = await supabase
+        .from('patients')
+        .select('id', { count: 'exact', head: true })
+        .eq('physio_id', physioId as string)
+        .eq('status', 'ativo');
+
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+}

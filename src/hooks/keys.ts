@@ -9,4 +9,7 @@ export const KEYS = {
   ADHERENCE_STATS: ['adherence_stats'],
   AI_CONVERSATIONS: ['ai_conversations'],
   AI_SETTINGS: ['ai_settings'],
+  PLANS: ['plans'],
+  SUBSCRIPTION: ['subscription'],
+  MY_PAYMENTS: ['subscription_payments'],
 };

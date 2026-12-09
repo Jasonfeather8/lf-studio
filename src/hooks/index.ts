@@ -8,4 +8,6 @@ export * from './queries/useDashboard';
 export * from './queries/useBunnyVideos';
 export * from './queries/useAiConversations';
 export * from './queries/useAiSettings';
+export * from './queries/usePlans';
+export * from './queries/useSubscription';
 export * from './keys';

@@ -219,3 +219,42 @@ export interface AiChartSpec {
   unidade?: string;
   dados: AiChartPoint[];
 }
+
+/* ------------------------------------------------------------------ *
+ * Módulo de planos e assinaturas
+ * ------------------------------------------------------------------ */
+
+/** Plano comercial oferecido ao profissional (ou interno, fora da vitrine). */
+export interface Plan {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  audience: string;
+  price_monthly: number;
+  price_yearly: number | null;
+  max_patients: number | null;
+  is_active: boolean;
+  is_featured: boolean;
+  sort_order: number;
+  asaas_plan_ref: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Benefício exibido na comparação entre planos. */
+export interface PlanFeature {
+  id: string;
+  plan_id: string;
+  feature_key: string;
+  label: string;
+  enabled: boolean;
+  limit_value: number | null;
+  sort_order: number;
+  created_at: string;
+}
+
+/** Plano com os benefícios já agrupados — usado na gestão de planos. */
+export interface PlanWithFeatures extends Plan {
+  features: PlanFeature[];
+}
