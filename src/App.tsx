@@ -18,6 +18,8 @@ import Evolucao from './pages/Evolucao';
 import Settings from './pages/Settings';
 import AdminProfessionals from './pages/AdminProfessionals';
 import AdminGlobalExercises from './pages/AdminGlobalExercises';
+import AdminPlans from './pages/AdminPlans';
+import MyPlan from './pages/MyPlan';
 import { isPasswordRecoveryPending } from './utils/passwordRecovery';
 
 const queryClient = new QueryClient({
@@ -112,8 +114,18 @@ function AppContent() {
               <AdminGlobalExercises />
             </ProtectedRoute>
           } />
+          <Route path="/admin/plans" element={
+            <ProtectedRoute allowedRoles={['super_admin']}>
+              <AdminPlans />
+            </ProtectedRoute>
+          } />
 
           {/* Professional Routes (Admin / Super Admin) */}
+          <Route path="/plan" element={
+            <ProtectedRoute allowedRoles={['admin']}>
+              <MyPlan />
+            </ProtectedRoute>
+          } />
           <Route path="/dashboard" element={
             <ProtectedRoute allowedRoles={['admin']}>
               <Dashboard />

@@ -1,19 +1,100 @@
 import { supabase } from '@/integrations/supabase/client';
 
+export interface ProfessionalPlanInfo {
+  name: string | null;
+  code: string | null;
+  max_patients: number | null;
+  billing_cycle: 'MONTHLY' | 'YEARLY' | null;
+  value: number;
+  is_free: boolean;
+}
+
 export interface ProfessionalData {
   id: string;
   nome_completo: string;
   email?: string;
+  telefone?: string | null;
+  documento_cpf?: string | null;
   created_at: string;
   role: string;
   pacientes_count: number;
   status: 'ativo' | 'inativo';
+  plan: ProfessionalPlanInfo | null;
 }
 
+export interface ProfessionalsOverviewKpis {
+  professionals: number;
+  patients: number;
+  paidSubscriptions: number;
+  mrr: number;
+}
+
+export interface ProfessionalsOverview {
+  rows: ProfessionalData[];
+  total: number;
+  page: number;
+  page_size: number;
+  kpis: ProfessionalsOverviewKpis;
+}
+
+export type PlanFilter = 'todos' | 'free' | 'pagos';
+
+interface OverviewRow {
+  id: string;
+  nome_completo: string | null;
+  email: string | null;
+  telefone: string | null;
+  documento_cpf: string | null;
+  role: string;
+  created_at: string;
+  plan_code: string | null;
+  plan_name: string | null;
+  price_monthly: number | null;
+  max_patients: number | null;
+  billing_cycle: 'MONTHLY' | 'YEARLY' | null;
+  subscription_value: number | null;
+  pacientes_count: number;
+}
+
+interface OverviewPayload {
+  rows: OverviewRow[];
+  total: number;
+  page: number;
+  page_size: number;
+  kpis: {
+    professionals: number;
+    patients: number;
+    paid_subscriptions: number;
+    mrr: number;
+  };
+}
+
+const toProfessional = (row: OverviewRow): ProfessionalData => ({
+  id: row.id,
+  nome_completo: row.nome_completo ?? '',
+  email: row.email ?? undefined,
+  telefone: row.telefone,
+  documento_cpf: row.documento_cpf,
+  created_at: row.created_at,
+  role: row.role,
+  pacientes_count: row.pacientes_count,
+  status: 'ativo' as const,
+  plan: row.plan_name
+    ? {
+        name: row.plan_name,
+        code: row.plan_code,
+        max_patients: row.max_patients,
+        billing_cycle: row.billing_cycle,
+        value: Number(row.subscription_value ?? 0),
+        is_free: Number(row.price_monthly ?? 0) === 0,
+      }
+    : null,
+});
+
 export const adminService = {
-  createPatientUser: async (data: { 
-    email: string; 
-    password?: string; 
+  createPatientUser: async (data: {
+    email: string;
+    password?: string;
     nome_completo: string;
     documento_cpf: string;
     telefone: string;
@@ -30,46 +111,34 @@ export const adminService = {
     return response.user;
   },
 
-  getAllProfessionals: async (page = 1, pageSize = 50): Promise<{ data: ProfessionalData[], total: number }> => {
-    const from = (page - 1) * pageSize;
-    const to = from + pageSize - 1;
-
-    const { data: profiles, error, count } = await supabase
-      .from('profiles')
-      .select('id, nome_completo, created_at, role, email', { count: 'exact' })
-      .in('role', ['physio', 'admin', 'super_admin'])
-      .order('created_at', { ascending: false })
-      .range(from, to);
+  getProfessionalsOverview: async (params: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    planFilter?: PlanFilter;
+  } = {}): Promise<ProfessionalsOverview> => {
+    const { data, error } = await supabase.rpc('admin_professionals_overview', {
+      p_page: params.page ?? 1,
+      p_page_size: params.pageSize ?? 30,
+      p_search: params.search ?? '',
+      p_plan_filter: params.planFilter ?? 'todos',
+    });
 
     if (error) throw error;
 
-    // Buscamos contagem de pacientes apenas para os profissionais desta página (Performance)
-    const profIds = (profiles || []).map(p => p.id);
-    const { data: patients, error: pError } = await supabase
-      .from('patients')
-      .select('physio_id')
-      .in('physio_id', profIds)
-      .eq('status', 'ativo');
+    const payload = data as unknown as OverviewPayload;
 
-    if (pError) console.error(pError);
-
-    const counts: Record<string, number> = {};
-    patients?.forEach(p => {
-      if (p.physio_id) {
-        counts[p.physio_id] = (counts[p.physio_id] || 0) + 1;
-      }
-    });
-
-    const data = (profiles || []).map(p => ({
-      id: p.id,
-      nome_completo: p.nome_completo,
-      email: p.email,
-      created_at: p.created_at,
-      role: p.role,
-      pacientes_count: counts[p.id] || 0,
-      status: 'ativo' as const
-    }));
-
-    return { data, total: count || 0 };
-  }
+    return {
+      rows: (payload.rows ?? []).map(toProfessional),
+      total: payload.total ?? 0,
+      page: payload.page ?? 1,
+      page_size: payload.page_size ?? 30,
+      kpis: {
+        professionals: payload.kpis?.professionals ?? 0,
+        patients: payload.kpis?.patients ?? 0,
+        paidSubscriptions: payload.kpis?.paid_subscriptions ?? 0,
+        mrr: Number(payload.kpis?.mrr ?? 0),
+      },
+    };
+  },
 };

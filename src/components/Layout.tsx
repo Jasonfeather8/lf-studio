@@ -23,7 +23,8 @@ import {
   Smartphone,
   ShieldCheck,
   Globe,
-  Sparkles
+  Sparkles,
+  CreditCard
  } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import AiChatPanel from './ai/AiChatPanel';
@@ -219,6 +220,7 @@ export default function Layout({ children }: LayoutProps) {
       items: [
         { id: 'admin', label: 'Profissionais', icon: ShieldCheck, route: 'admin' },
         { id: 'admin/exercises', label: 'Bibl. Global', icon: Globe, route: 'admin/exercises' },
+        { id: 'admin/plans', label: 'Planos', icon: CreditCard, route: 'admin/plans' },
       ]
     },
     {
@@ -229,6 +231,7 @@ export default function Layout({ children }: LayoutProps) {
         { id: 'patients', label: 'Pacientes', icon: Users, route: 'patients' },
         { id: 'exercises', label: 'Exercícios', icon: Dumbbell, route: 'exercises' },
         { id: 'settings', label: 'Configurações', icon: Settings, route: 'settings' },
+        { id: 'plan', label: 'Meu Plano', icon: CreditCard, route: 'plan' },
         { id: 'ai', label: 'Inteligência Artificial', icon: Sparkles, opensChat: true },
       ]
     }
