@@ -4,6 +4,8 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Line,
+  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -88,6 +90,59 @@ export default function AiChart({ raw }: { raw: string }) {
                   formatter={(value: unknown) => formatValue(Number(value), spec.unidade)}
                 />
               </PieChart>
+            ) : spec.tipo === 'linha' ? (
+              <LineChart
+                data={data}
+                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.1} horizontal vertical={false} />
+                <XAxis
+                  dataKey="name"
+                  fontSize={10}
+                  axisLine={false}
+                  tickLine={false}
+                  interval={0}
+                  height={spec.eixo_x ? 42 : 28}
+                  label={
+                    spec.eixo_x
+                      ? {
+                          value: withUnit(spec.eixo_x, spec.unidade),
+                          position: 'insideBottom',
+                          offset: -2,
+                          fontSize: 10,
+                        }
+                      : undefined
+                  }
+                />
+                <YAxis
+                  fontSize={10}
+                  axisLine={false}
+                  tickLine={false}
+                  width={spec.eixo_y ? 62 : 42}
+                  label={
+                    spec.eixo_y
+                      ? {
+                          value: withUnit(spec.eixo_y, spec.unidade),
+                          angle: -90,
+                          position: 'insideLeft',
+                          fontSize: 10,
+                          style: { textAnchor: 'middle' },
+                        }
+                      : undefined
+                  }
+                />
+                <Tooltip
+                  contentStyle={TOOLTIP_STYLE}
+                  formatter={(value: unknown) => formatValue(Number(value), spec.unidade)}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="value"
+                  stroke={PALETTE[0]}
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                />
+              </LineChart>
             ) : (
               <BarChart
                 data={data}

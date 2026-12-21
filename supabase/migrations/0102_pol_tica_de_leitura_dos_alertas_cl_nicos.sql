@@ -1,0 +1,1 @@
+CREATE POLICY ai_alerts_select_clinica ON public.ai_alerts FOR SELECT TO authenticated USING (scope = 'clinica' AND owner_id = auth.uid());

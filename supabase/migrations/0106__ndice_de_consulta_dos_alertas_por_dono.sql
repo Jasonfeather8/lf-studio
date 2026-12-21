@@ -1,0 +1,1 @@
+CREATE INDEX ai_alerts_owner_idx ON public.ai_alerts (scope, owner_id, lido, created_at DESC);

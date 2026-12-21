@@ -1,0 +1,1 @@
+CREATE TRIGGER ai_alerts_set_updated_at BEFORE UPDATE ON public.ai_alerts FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();

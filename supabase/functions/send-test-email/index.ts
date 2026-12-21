@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { DEFAULT_FROM, sendEmail } from "../_shared/email.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -7,7 +8,6 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const DEFAULT_FROM = "onboarding@resend.dev";
 const MAX_EMAIL_LENGTH = 254;
 const MAX_SUBJECT_LENGTH = 200;
 const MAX_HTML_LENGTH = 100_000;
@@ -115,30 +115,21 @@ serve(async (req) => {
       return jsonResponse({ error: "Invalid email data" }, 400);
     }
 
-    const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    if (!resendApiKey) {
-      console.error("[send-test-email] Resend API key is not configured");
-      return jsonResponse({ error: "Email service is not configured" }, 500);
-    }
-
-    let resendResponse: Response;
-    try {
-      resendResponse = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendApiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(emailData),
-      });
-    } catch {
-      console.error("[send-test-email] Resend request failed");
-      return jsonResponse({ error: "Email provider unavailable" }, 502);
-    }
-
-    if (!resendResponse.ok) {
-      console.error("[send-test-email] Resend rejected request", { status: resendResponse.status });
-      return jsonResponse({ error: "Email provider rejected the request" }, 502);
+    const result = await sendEmail({
+      to: emailData.to,
+      from: emailData.from,
+      subject: emailData.subject,
+      html: emailData.html,
+    });
+    if (!result.ok) {
+      switch (result.error) {
+        case "NOT_CONFIGURED":
+          return jsonResponse({ error: "Email service is not configured" }, 500);
+        case "UNAVAILABLE":
+          return jsonResponse({ error: "Email provider unavailable" }, 502);
+        case "REJECTED":
+          return jsonResponse({ error: "Email provider rejected the request" }, 502);
+      }
     }
 
     console.log("[send-test-email] Test email sent");

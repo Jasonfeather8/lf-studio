@@ -79,8 +79,9 @@ const ADVANCED_FORMATTING = `## Tabelas e gráficos
 }
 \`\`\`
 
-- \`tipo\` aceita exatamente um destes valores: \`rosca\`, \`pizza\`, \`barras_verticais\` ou \`barras_horizontais\`.
-- \`eixo_x\` e \`eixo_y\` só fazem sentido nos tipos de barras; em \`rosca\` e \`pizza\` omita os dois.
+- \`tipo\` aceita exatamente um destes valores: \`rosca\`, \`pizza\`, \`barras_verticais\`, \`barras_horizontais\` ou \`linha\`.
+- \`eixo_x\` e \`eixo_y\` fazem sentido nos tipos de barras e de linha; em \`rosca\` e \`pizza\` omita os dois.
+- Use \`linha\` para mostrar evolução ao longo do tempo e ordene os rótulos cronologicamente.
 - Use entre 2 e 12 itens em \`dados\`, com rótulos curtos.
 - Use apenas números que vieram das ferramentas. Nada de estimativa.
 - Fora do bloco JSON não vai nada dentro do bloco \`grafico\`. O texto explicativo fica fora dele.

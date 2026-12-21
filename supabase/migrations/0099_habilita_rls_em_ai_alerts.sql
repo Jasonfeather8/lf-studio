@@ -1,0 +1,1 @@
+ALTER TABLE public.ai_alerts ENABLE ROW LEVEL SECURITY;

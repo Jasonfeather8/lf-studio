@@ -48,6 +48,11 @@ const CLINIC_TOOLS = [
 
 const PLATFORM_TOOLS = ['painel_administrativo', 'consultar_exercicios', 'salvar_exercicio_global'];
 
+const TOOL_NAMES_BY_ROLE: Record<AppRole, string[]> = {
+  admin: CLINIC_TOOLS,
+  super_admin: PLATFORM_TOOLS,
+};
+
 const asRecord = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -467,7 +472,7 @@ export const buildToolDefinitions = (role: AppRole): Array<Record<string, unknow
     ],
   };
 
-  const names = role === 'super_admin' ? PLATFORM_TOOLS : CLINIC_TOOLS;
+  const names = TOOL_NAMES_BY_ROLE[role] ?? [];
 
   return names.flatMap((name) =>
     (definitions[name] ?? []).map((definition) => ({ type: 'function', function: definition })),

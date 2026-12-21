@@ -1,0 +1,1 @@
+CREATE INDEX ai_alerts_dedupe_idx ON public.ai_alerts (dedupe_key) WHERE dedupe_key IS NOT NULL;

@@ -199,7 +199,7 @@ export interface AiUserSettings {
 }
 
 /** Tipos de gráfico aceitos no bloco `grafico` da resposta. */
-export type AiChartType = 'rosca' | 'pizza' | 'barras_verticais' | 'barras_horizontais';
+export type AiChartType = 'rosca' | 'pizza' | 'barras_verticais' | 'barras_horizontais' | 'linha';
 
 export interface AiChartPoint {
   rotulo: string;

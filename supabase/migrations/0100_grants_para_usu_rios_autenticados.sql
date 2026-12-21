@@ -1,0 +1,1 @@
+GRANT SELECT, UPDATE ON TABLE public.ai_alerts TO authenticated;

@@ -3,7 +3,7 @@ import { AiChartSpec, AiChartType } from '../types';
 /** Linguagem do bloco de código que carrega o gráfico. */
 const CHART_LANGUAGE = 'grafico';
 
-const CHART_TYPES: AiChartType[] = ['rosca', 'pizza', 'barras_verticais', 'barras_horizontais'];
+const CHART_TYPES: AiChartType[] = ['rosca', 'pizza', 'barras_verticais', 'barras_horizontais', 'linha'];
 
 const OPENING_FENCE = /^\s*```(\S*)\s*$/;
 const CLOSING_FENCE = /^\s*```\s*$/;

@@ -1,0 +1,1 @@
+CREATE POLICY ai_alerts_update_clinica ON public.ai_alerts FOR UPDATE TO authenticated USING (scope = 'clinica' AND owner_id = auth.uid()) WITH CHECK (scope = 'clinica' AND owner_id = auth.uid());

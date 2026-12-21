@@ -1,0 +1,1 @@
+CREATE POLICY ai_alerts_select_plataforma ON public.ai_alerts FOR SELECT TO authenticated USING (scope = 'plataforma' AND public.current_app_role() = 'super_admin');

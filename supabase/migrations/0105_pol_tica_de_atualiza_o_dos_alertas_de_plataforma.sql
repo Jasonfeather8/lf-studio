@@ -1,0 +1,1 @@
+CREATE POLICY ai_alerts_update_plataforma ON public.ai_alerts FOR UPDATE TO authenticated USING (scope = 'plataforma' AND public.current_app_role() = 'super_admin') WITH CHECK (scope = 'plataforma' AND public.current_app_role() = 'super_admin');
