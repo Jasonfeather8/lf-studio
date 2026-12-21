@@ -7,7 +7,9 @@ import { motion } from 'motion/react';
 import { formatCpf } from '@/utils/cpf';
 import ChurnRiskCard from '@/components/admin/ChurnRiskCard';
 import FinancialAnomalyCard from '@/components/admin/FinancialAnomalyCard';
+import BillingEnvironmentCard from '@/components/admin/BillingEnvironmentCard';
 import {
+  useBillingEnvironmentQuery,
   useChurnRiskAlertsQuery,
   useDismissChurnRiskAlertMutation,
   useFinancialAnomalyAlertsQuery,
@@ -45,6 +47,7 @@ export default function AdminProfessionals() {
   const dismissChurnRiskAlert = useDismissChurnRiskAlertMutation();
   const { data: financialAnomalyAlerts = [], isLoading: isLoadingFinancialAnomalyAlerts } = useFinancialAnomalyAlertsQuery();
   const dismissFinancialAnomalyAlert = useDismissFinancialAnomalyAlertMutation();
+  const { data: billingEnvironment, isLoading: isLoadingBillingEnvironment } = useBillingEnvironmentQuery();
 
   const formatPlanValue = (plan: NonNullable<ProfessionalData['plan']>) => {
     if (plan.is_free) return 'Gratuito';
@@ -116,6 +119,16 @@ export default function AdminProfessionals() {
           variant="red"
         />
       </div>
+
+      {isLoadingBillingEnvironment ? (
+        <section className="bg-white dark:bg-neutral-900 rounded-3xl border border-slate-100 dark:border-neutral-800 shadow-sm p-6">
+          <div className="text-center py-4 text-slate-400 text-xs font-bold animate-pulse">Carregando...</div>
+        </section>
+      ) : billingEnvironment ? (
+        <section className="bg-white dark:bg-neutral-900 rounded-3xl border border-slate-100 dark:border-neutral-800 shadow-sm p-6">
+          <BillingEnvironmentCard environment={billingEnvironment} />
+        </section>
+      ) : null}
 
       <section className="bg-white dark:bg-neutral-900 rounded-3xl border border-slate-100 dark:border-neutral-800 shadow-sm p-6 space-y-5">
         <div className="flex items-center justify-between gap-3">

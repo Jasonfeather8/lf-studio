@@ -177,6 +177,16 @@ export interface FinancialAnomalyAlert {
   createdAt: string;
 }
 
+export type BillingEnvironmentName = 'producao' | 'sandbox' | 'nao_configurado';
+
+export interface BillingEnvironment {
+  ambiente: BillingEnvironmentName;
+  url_base: string | null;
+  url_checkout: string | null;
+  chave_configurada: boolean;
+  token_webhook_configurado: boolean;
+}
+
 export interface DashboardChartData {
   label: string;
   pct: number;

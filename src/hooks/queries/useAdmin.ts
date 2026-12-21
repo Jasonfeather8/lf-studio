@@ -4,6 +4,7 @@ import { adminService } from '@/services/adminService';
 export const ADMIN_KEYS = {
   CHURN_RISK_ALERTS: ['admin', 'churn_risk_alerts'],
   FINANCIAL_ANOMALY_ALERTS: ['admin', 'financial_anomaly_alerts'],
+  BILLING_ENVIRONMENT: ['admin', 'billing_environment'],
 };
 
 export function useChurnRiskAlertsQuery() {
@@ -25,6 +26,13 @@ export function useFinancialAnomalyAlertsQuery() {
   return useQuery({
     queryKey: ADMIN_KEYS.FINANCIAL_ANOMALY_ALERTS,
     queryFn: () => adminService.getFinancialAnomalyAlerts(),
+  });
+}
+
+export function useBillingEnvironmentQuery() {
+  return useQuery({
+    queryKey: ADMIN_KEYS.BILLING_ENVIRONMENT,
+    queryFn: () => adminService.getBillingEnvironment(),
   });
 }
 

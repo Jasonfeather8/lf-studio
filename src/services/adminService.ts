@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { ChurnRiskAlert, FinancialAnomalyAlert, FinancialAnomalyKind } from '@/types';
+import { BillingEnvironment, ChurnRiskAlert, FinancialAnomalyAlert, FinancialAnomalyKind } from '@/types';
 
 export interface ProfessionalPlanInfo {
   name: string | null;
@@ -244,5 +244,14 @@ export const adminService = {
   dismissFinancialAnomalyAlert: async (id: string): Promise<void> => {
     const { error } = await supabase.from('ai_alerts').update({ lido: true }).eq('id', id);
     if (error) throw error;
+  },
+
+  getBillingEnvironment: async (): Promise<BillingEnvironment> => {
+    const { data, error } = await supabase.functions.invoke('asaas-environment', { body: {} });
+    if (error) {
+      console.error('[AdminService] Erro ao consultar o ambiente de cobrança:', error);
+      throw error;
+    }
+    return data as BillingEnvironment;
   },
 };
