@@ -91,6 +91,7 @@ export default function PrescriptionFormView({
   const [searchExTerm, setSearchExTerm] = useState('');
   const [selectedApparatus, setSelectedApparatus] = useState('');
   const [selectedPatologia, setSelectedPatologia] = useState('');
+  const [selectedObjetivo, setSelectedObjetivo] = useState('');
   const [activeExTab, setActiveExTab] = useState<'mine' | 'global'>('mine');
 
   const [configModalOpen, setConfigModalOpen] = useState(false);
@@ -294,11 +295,13 @@ export default function PrescriptionFormView({
                           ex.descricao.toLowerCase().includes(searchExTerm.toLowerCase());
     const matchesApparatus = selectedApparatus === '' || ex.tags_aparelho.includes(selectedApparatus);
     const matchesPatologia = selectedPatologia === '' || ex.tags_patologia.includes(selectedPatologia);
-    return matchesSearch && matchesApparatus && matchesPatologia;
+    const matchesObjetivo = selectedObjetivo === '' || ex.tags_objetivo.includes(selectedObjetivo);
+    return matchesSearch && matchesApparatus && matchesPatologia && matchesObjetivo;
   });
 
   const allApparatus = Array.from(new Set(activeExercises.flatMap((e) => e.tags_aparelho)));
   const allPathologies = Array.from(new Set(activeExercises.flatMap((e) => e.tags_patologia)));
+  const allObjetivos = Array.from(new Set(activeExercises.flatMap((e) => e.tags_objetivo)));
   const isTargetLoading = !!targetId && (isPrescriptionLoading || isPrescriptionExercisesLoading);
   const loadError = prescriptionError
     ? getErrorMessage(prescriptionError, 'Não foi possível carregar a prescrição.')
@@ -441,7 +444,7 @@ export default function PrescriptionFormView({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="relative col-span-1">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
               <input
@@ -467,6 +470,14 @@ export default function PrescriptionFormView({
             >
               <option value="">Patologia</option>
               {allPathologies.map((pat) => <option key={pat} value={pat}>{pat}</option>)}
+            </select>
+            <select
+              value={selectedObjetivo}
+              onChange={(e) => setSelectedObjetivo(e.target.value)}
+              className="bg-[#f4f7f6] dark:bg-neutral-850 border-none rounded-xl px-3 py-2.5 text-xs font-bold text-neutral-600 dark:text-neutral-300 focus:outline-none"
+            >
+              <option value="">Objetivo</option>
+              {allObjetivos.map((obj) => <option key={obj} value={obj}>{obj}</option>)}
             </select>
           </div>
 
