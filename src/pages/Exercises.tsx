@@ -12,7 +12,8 @@ import { getVideoInfo } from '../utils/video';
 import DeviceVideoUpload from '../components/exercises/DeviceVideoUpload';
 import TagInput from '../components/exercises/TagInput';
 import { APARELHOS, PATOLOGIAS, OBJETIVOS } from '../constants/exerciseTags';
-import { Exercise } from '../types';
+import { EXERCISE_DIFFICULTY_OPTIONS } from '../constants/exerciseDifficulty';
+import { Exercise, ExerciseDifficulty } from '../types';
 
 export default function Exercises() {
   const { openDeleteModal } = useUIStore();
@@ -42,6 +43,7 @@ export default function Exercises() {
     tags_aparelho: [] as string[],
     tags_patologia: [] as string[],
     tags_objetivo: [] as string[],
+    nivel_dificuldade: 'intermediario' as ExerciseDifficulty | '',
   });
 
   const itemsPerPage = 12;
@@ -85,6 +87,7 @@ export default function Exercises() {
       tags_aparelho: [],
       tags_patologia: [],
       tags_objetivo: [],
+      nivel_dificuldade: 'intermediario',
     });
     setExerciseModalOpen(true);
   };
@@ -102,6 +105,7 @@ export default function Exercises() {
       tags_aparelho: ex.tags_aparelho || [],
       tags_patologia: ex.tags_patologia || [],
       tags_objetivo: ex.tags_objetivo || [],
+      nivel_dificuldade: ex.nivel_dificuldade || '',
     });
     setExerciseModalOpen(true);
   };
@@ -131,14 +135,15 @@ export default function Exercises() {
       setVideoSource('url');
       return;
     }
+    const payload = { ...formData, nivel_dificuldade: formData.nivel_dificuldade || null };
     if (isEditing && selectedExerciseId) {
       updateExerciseMutation.mutate(
-        { id: selectedExerciseId, updates: formData },
+        { id: selectedExerciseId, updates: payload },
         { onSuccess: () => { if (!deviceFile) setExerciseModalOpen(false); } }
       );
     } else {
       createExerciseMutation.mutate(
-        { ...formData, status: 'ativo', physio_id: user?.id || null },
+        { ...payload, status: 'ativo', physio_id: user?.id || null },
         { onSuccess: (exercise) => { setSelectedExerciseId(exercise.id); if (!deviceFile) setExerciseModalOpen(false); } }
       );
     }
@@ -399,6 +404,21 @@ export default function Exercises() {
               onChange={(e) => setFormData({ ...formData, descricao: e.target.value })}
               className="w-full bg-[#f4f7f6] dark:bg-neutral-950 border border-transparent rounded-2xl px-5 py-3.5 text-xs text-neutral-800 dark:text-white font-semibold outline-none focus:ring-1 focus:ring-[#0a5c4e] resize-none"
             />
+          </div>
+
+          <div>
+            <label className="text-[10px] font-black text-neutral-400 uppercase tracking-wider block mb-2">Nível de Dificuldade</label>
+            <select
+              data-testid="select-nivel-dificuldade"
+              value={formData.nivel_dificuldade}
+              onChange={(e) => setFormData({ ...formData, nivel_dificuldade: e.target.value as ExerciseDifficulty | '' })}
+              className="w-full bg-[#f4f7f6] dark:bg-neutral-950 border border-transparent rounded-2xl px-5 py-3.5 text-xs text-neutral-800 dark:text-white font-bold outline-none focus:ring-1 focus:ring-[#0a5c4e] cursor-pointer"
+            >
+              <option value="">Não informado</option>
+              {EXERCISE_DIFFICULTY_OPTIONS.map((opcao) => (
+                <option key={opcao.value} value={opcao.value}>{opcao.label}</option>
+              ))}
+            </select>
           </div>
 
           <TagInput label="Aparelho" value={formData.tags_aparelho} onChange={(tags) => setFormData({ ...formData, tags_aparelho: tags })} suggestions={APARELHOS} testId="tags-aparelho" />

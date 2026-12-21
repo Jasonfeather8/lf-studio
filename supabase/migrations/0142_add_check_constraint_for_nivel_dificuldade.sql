@@ -1,0 +1,1 @@
+ALTER TABLE public.exercises ADD CONSTRAINT exercises_nivel_dificuldade_check CHECK (nivel_dificuldade IS NULL OR nivel_dificuldade IN ('facil', 'intermediario', 'avancado'));

@@ -26,6 +26,8 @@ export interface Patient {
   status: 'ativo' | 'inativo'; // Soft Delete
 }
 
+export type ExerciseDifficulty = 'facil' | 'intermediario' | 'avancado';
+
 export interface Exercise {
   id: string; // UUID
   physio_id: string | null; // FK to Profile (physio), null for global base exercises
@@ -36,6 +38,7 @@ export interface Exercise {
   tags_patologia: string[]; // JSONB in DB
   tags_objetivo: string[]; // JSONB in DB
   status: 'ativo' | 'inativo'; // Soft Delete
+  nivel_dificuldade: ExerciseDifficulty | null; // null quando o nível não foi informado
 }
 
 /** Resultado da busca de exercícios por patologia (RPC ai_get_exercises_by_pathology). */

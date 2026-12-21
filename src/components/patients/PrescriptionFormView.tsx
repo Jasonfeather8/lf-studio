@@ -18,6 +18,7 @@ import {
 import { ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Bar, LineChart, Line } from 'recharts';
 import Modal from '../Modal';
 import MultiSelectFilter from '../exercises/MultiSelectFilter';
+import { getExerciseDifficultyLabel } from '../../constants/exerciseDifficulty';
 import { getVideoInfo } from '../../utils/video';
 
 interface PrescriptionFormViewProps {
@@ -690,6 +691,7 @@ export default function PrescriptionFormView({
               const isVideo = video.provider === 'youtube' || video.provider === 'vimeo';
               const thumbUrl = video.thumbnail || "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=600";
               const isAlreadyInCart = cart.some(item => item.exercise_id === ex.id);
+              const difficultyLabel = getExerciseDifficultyLabel(ex.nivel_dificuldade);
 
               return (
                 <div key={ex.id} className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between ${
@@ -704,6 +706,11 @@ export default function PrescriptionFormView({
                         <div className="absolute top-2 left-2 z-10 bg-black/40 backdrop-blur-md p-1 rounded-md text-white">
                           <Video size={12} />
                         </div>
+                      )}
+                      {difficultyLabel && (
+                        <span className="absolute bottom-2 left-2 z-10 bg-white/85 dark:bg-neutral-900/85 backdrop-blur-md text-[9px] font-black uppercase tracking-wider text-teal-700 dark:text-teal-300 px-2 py-0.5 rounded-md">
+                          {difficultyLabel}
+                        </span>
                       )}
                       <button
                         onClick={() => !isAlreadyInCart && handleQuickAdd(ex.id)}

@@ -10,7 +10,8 @@ export const mockExercises: Exercise[] = [
     tags_aparelho: ['Elástico'],
     tags_patologia: ['Ombro'],
     tags_objetivo: ['Fortalecimento'],
-    status: 'ativo'
+    status: 'ativo',
+    nivel_dificuldade: null
   },
   {
     id: 'exe-extensao-terminal',
@@ -21,7 +22,8 @@ export const mockExercises: Exercise[] = [
     tags_aparelho: ['Caneleira'],
     tags_patologia: ['Joelho'],
     tags_objetivo: ['Fortalecimento'],
-    status: 'ativo'
+    status: 'ativo',
+    nivel_dificuldade: null
   },
   {
     id: 'exe-gato-camelo',
@@ -32,7 +34,8 @@ export const mockExercises: Exercise[] = [
     tags_aparelho: ['Colchonete'],
     tags_patologia: ['Coluna'],
     tags_objetivo: ['Mobilidade'],
-    status: 'ativo'
+    status: 'ativo',
+    nivel_dificuldade: null
   },
   {
     id: 'exe-equilibrio-unipodal',
@@ -43,7 +46,8 @@ export const mockExercises: Exercise[] = [
     tags_aparelho: ['Nenhum (Livre)'],
     tags_patologia: ['Tornozelo'],
     tags_objetivo: ['Estabilização'],
-    status: 'ativo'
+    status: 'ativo',
+    nivel_dificuldade: null
   },
   {
     id: 'exe-agachamento-gl',
@@ -54,7 +58,8 @@ export const mockExercises: Exercise[] = [
     tags_aparelho: ['Mini-band'],
     tags_patologia: ['Funcional'],
     tags_objetivo: ['Fortalecimento'],
-    status: 'ativo'
+    status: 'ativo',
+    nivel_dificuldade: null
   },
   {
     id: 'exe-preensao-isometr',
@@ -65,6 +70,7 @@ export const mockExercises: Exercise[] = [
     tags_aparelho: ['Elástico'],
     tags_patologia: ['Mão/Pulso'],
     tags_objetivo: ['Fortalecimento'],
-    status: 'ativo'
+    status: 'ativo',
+    nivel_dificuldade: null
   }
 ];

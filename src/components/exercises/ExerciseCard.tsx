@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Clock3, Edit2, Loader2, Play, Trash2, Video, AlertCircle } from 'lucide-react';
 import { Exercise } from '../../types';
+import { getExerciseDifficultyLabel } from '../../constants/exerciseDifficulty';
 import { getVideoInfo } from '../../utils/video';
 import { useExerciseVideoQuery } from '../../hooks';
 import BunnyThumbnail from './BunnyThumbnail';
@@ -26,6 +27,7 @@ export default function ExerciseCard({ ex, handleOpenEdit, handleDeleteExercise,
   const [isImageLoaded, setIsImageLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const { data: bunnyVideo } = useExerciseVideoQuery(ex.id);
+  const difficultyLabel = getExerciseDifficultyLabel(ex.nivel_dificuldade);
 
   const video = getVideoInfo(ex.midia_url);
   const thumbUrl = video.thumbnail || "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&q=80&w=600";
@@ -107,6 +109,11 @@ export default function ExerciseCard({ ex, handleOpenEdit, handleDeleteExercise,
 
         {/* Small tags list at card bottom */}
         <div className="flex flex-wrap gap-1.5 mt-4">
+          {difficultyLabel && (
+            <span className="text-[9px] font-black bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 px-2.5 py-1 rounded-full uppercase tracking-wider">
+              {difficultyLabel}
+            </span>
+          )}
           {ex.tags_aparelho && ex.tags_aparelho.map((t) => (
             <span
               key={t}
