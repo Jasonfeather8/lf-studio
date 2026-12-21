@@ -1,0 +1,1 @@
+revoke execute on function public.ai_scan_financial_anomalies(integer) from public, anon, authenticated

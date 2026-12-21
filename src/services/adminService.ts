@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { ChurnRiskAlert } from '@/types';
+import { ChurnRiskAlert, FinancialAnomalyAlert, FinancialAnomalyKind } from '@/types';
 
 export interface ProfessionalPlanInfo {
   name: string | null;
@@ -188,6 +188,60 @@ export const adminService = {
   },
 
   dismissChurnRiskAlert: async (id: string): Promise<void> => {
+    const { error } = await supabase.from('ai_alerts').update({ lido: true }).eq('id', id);
+    if (error) throw error;
+  },
+
+  getFinancialAnomalyAlerts: async (): Promise<FinancialAnomalyAlert[]> => {
+    const { data, error } = await supabase
+      .from('ai_alerts')
+      .select('id, subject_profile_id, severidade, titulo, descricao, payload, created_at, profiles:subject_profile_id (nome_completo, avatar_url)')
+      .eq('tipo', 'anomalia_financeira')
+      .eq('scope', 'plataforma')
+      .eq('lido', false)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('[AdminService] Erro ao buscar anomalias financeiras:', error);
+      return [];
+    }
+
+    const typeLabels: Record<FinancialAnomalyKind, string> = {
+      falhas_cobranca: 'Falhas de cobrança',
+      estorno: 'Estorno',
+      chargeback: 'Chargeback',
+      cancelamento_rapido: 'Cancelamento rápido',
+    };
+    const severityRank: Record<FinancialAnomalyAlert['severidade'], number> = {
+      critica: 4,
+      alta: 3,
+      media: 2,
+      baixa: 1,
+    };
+
+    return (data || []).map((row: any) => {
+      const clinicaNome = row.profiles?.nome_completo || 'Clínica';
+      const payload = row.payload && typeof row.payload === 'object' ? row.payload : {};
+      const tipo = payload.tipo_anomalia as FinancialAnomalyKind;
+      return {
+        id: row.id,
+        profileId: row.subject_profile_id ?? null,
+        clinicaNome,
+        avatar: row.profiles?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(clinicaNome)}`,
+        plano: typeof payload.plano_nome === 'string' ? payload.plano_nome : 'Sem plano',
+        tipo,
+        tipoLabel: typeLabels[tipo] ?? 'Anomalia',
+        severidade: row.severidade,
+        titulo: typeof row.titulo === 'string' ? row.titulo : '',
+        descricao: typeof row.descricao === 'string' ? row.descricao : '',
+        valor: typeof payload.valor === 'number' ? payload.valor : null,
+        createdAt: row.created_at,
+      } satisfies FinancialAnomalyAlert;
+    }).sort((a, b) => severityRank[b.severidade] - severityRank[a.severidade]
+      || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  },
+
+  dismissFinancialAnomalyAlert: async (id: string): Promise<void> => {
     const { error } = await supabase.from('ai_alerts').update({ lido: true }).eq('id', id);
     if (error) throw error;
   },

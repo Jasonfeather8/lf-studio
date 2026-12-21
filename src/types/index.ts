@@ -160,6 +160,23 @@ export interface ChurnRiskAlert {
   createdAt: string;
 }
 
+export type FinancialAnomalyKind = 'falhas_cobranca' | 'estorno' | 'chargeback' | 'cancelamento_rapido';
+
+export interface FinancialAnomalyAlert {
+  id: string;
+  profileId: string | null;
+  clinicaNome: string;
+  avatar: string;
+  plano: string;
+  tipo: FinancialAnomalyKind;
+  tipoLabel: string;
+  severidade: 'baixa' | 'media' | 'alta' | 'critica';
+  titulo: string;
+  descricao: string;
+  valor: number | null;
+  createdAt: string;
+}
+
 export interface DashboardChartData {
   label: string;
   pct: number;

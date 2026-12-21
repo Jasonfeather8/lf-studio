@@ -3,6 +3,7 @@
 // No painel do Asaas, o token de autenticação precisa ser igual ao segredo ASAAS_WEBHOOK_TOKEN.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 
+import { runFinancialAnomalyScan } from '../_shared/financialAnomalies.ts';
 import { corsHeaders, jsonResponse } from '../_shared/http.ts';
 
 const FUNCTION_NAME = 'asaas-webhook';
@@ -273,6 +274,24 @@ Deno.serve(async (req) => {
       .update({ processed_at: new Date().toISOString() })
       .eq('event_id', eventId);
     if (processedError) throw processedError;
+
+    const ANOMALY_EVENTS = new Set([
+      'PAYMENT_OVERDUE',
+      'PAYMENT_REFUNDED',
+      'PAYMENT_CHARGEBACK_REQUESTED',
+      'SUBSCRIPTION_DELETED',
+      'SUBSCRIPTION_INACTIVATED',
+    ]);
+
+    if (ANOMALY_EVENTS.has(event)) {
+      try {
+        await runFinancialAnomalyScan(supabase, 60);
+      } catch (anomalyError) {
+        console.error(`[${FUNCTION_NAME}] Financial anomaly scan failed`, {
+          message: anomalyError instanceof Error ? anomalyError.message : String(anomalyError),
+        });
+      }
+    }
 
     console.log(`[${FUNCTION_NAME}] Event processed`, { event, eventId, matched: !!matchedSubscription });
     return jsonResponse({ received: true }, 200);

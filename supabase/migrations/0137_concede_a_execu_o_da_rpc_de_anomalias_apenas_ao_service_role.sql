@@ -1,0 +1,1 @@
+grant execute on function public.ai_scan_financial_anomalies(integer) to service_role

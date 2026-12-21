@@ -2,11 +2,17 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { adminService, PlanFilter, ProfessionalData } from '@/services/adminService';
 import KPICard from '@/components/dashboard/KPICard';
-import { Users, ShieldCheck, Search, Activity, ChevronLeft, ChevronRight, Wallet, BadgeDollarSign, Radar } from 'lucide-react';
+import { Users, ShieldCheck, Search, Activity, ChevronLeft, ChevronRight, Wallet, BadgeDollarSign, Radar, ShieldAlert } from 'lucide-react';
 import { motion } from 'motion/react';
 import { formatCpf } from '@/utils/cpf';
 import ChurnRiskCard from '@/components/admin/ChurnRiskCard';
-import { useChurnRiskAlertsQuery, useDismissChurnRiskAlertMutation } from '@/hooks/queries/useAdmin';
+import FinancialAnomalyCard from '@/components/admin/FinancialAnomalyCard';
+import {
+  useChurnRiskAlertsQuery,
+  useDismissChurnRiskAlertMutation,
+  useFinancialAnomalyAlertsQuery,
+  useDismissFinancialAnomalyAlertMutation,
+} from '@/hooks/queries/useAdmin';
 
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -37,6 +43,8 @@ export default function AdminProfessionals() {
   const totalPages = Math.max(1, Math.ceil((overview?.total ?? 0) / pageSize));
   const { data: churnRiskAlerts = [], isLoading: isLoadingChurnRiskAlerts } = useChurnRiskAlertsQuery();
   const dismissChurnRiskAlert = useDismissChurnRiskAlertMutation();
+  const { data: financialAnomalyAlerts = [], isLoading: isLoadingFinancialAnomalyAlerts } = useFinancialAnomalyAlertsQuery();
+  const dismissFinancialAnomalyAlert = useDismissFinancialAnomalyAlertMutation();
 
   const formatPlanValue = (plan: NonNullable<ProfessionalData['plan']>) => {
     if (plan.is_free) return 'Gratuito';
@@ -135,6 +143,36 @@ export default function AdminProfessionals() {
         ) : (
           <p className="text-center py-8 text-xs font-semibold text-slate-400 dark:text-neutral-500">
             Nenhuma clínica em risco de churn no momento.
+          </p>
+        )}
+      </section>
+
+      <section className="bg-white dark:bg-neutral-900 rounded-3xl border border-slate-100 dark:border-neutral-800 shadow-sm p-6 space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <ShieldAlert size={18} className="text-teal-600 dark:text-teal-400" />
+            <h2 className="text-sm font-black text-slate-900 dark:text-white">Anomalias Financeiras</h2>
+          </div>
+          <span className="bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-400 text-xs font-bold px-3 py-1.5 rounded-2xl border border-teal-100 dark:border-neutral-800/50">
+            {financialAnomalyAlerts.length} alertas
+          </span>
+        </div>
+
+        {isLoadingFinancialAnomalyAlerts ? (
+          <div className="text-center py-8 text-slate-400 text-xs font-bold animate-pulse">Carregando anomalias...</div>
+        ) : financialAnomalyAlerts.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {financialAnomalyAlerts.map((alert) => (
+              <FinancialAnomalyCard
+                key={alert.id}
+                alert={alert}
+                onDismiss={(id) => dismissFinancialAnomalyAlert.mutate(id)}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-center py-8 text-xs font-semibold text-slate-400 dark:text-neutral-500">
+            Nenhuma anomalia financeira detectada no momento.
           </p>
         )}
       </section>

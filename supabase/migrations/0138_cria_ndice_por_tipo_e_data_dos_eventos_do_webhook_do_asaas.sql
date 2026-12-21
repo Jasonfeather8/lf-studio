@@ -1,0 +1,1 @@
+create index if not exists asaas_webhook_events_type_created_idx on public.asaas_webhook_events (event_type, created_at desc)
