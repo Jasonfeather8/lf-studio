@@ -13,6 +13,10 @@ export const TOOL_LABELS: Record<string, string> = {
   cadastrar_paciente: 'Cadastrando o paciente',
   painel_administrativo: 'Consultando os dados da plataforma',
   salvar_exercicio_global: 'Gravando na biblioteca global',
+  metricas_assinaturas: 'Consultando as métricas de assinaturas',
+  inadimplentes: 'Verificando as cobranças em atraso',
+  taxa_cancelamento_por_plano: 'Calculando o cancelamento por plano',
+  clientes_em_risco: 'Analisando o risco de churn das clínicas',
   buscar_exercicios_por_patologia: 'Buscando exercícios para a patologia',
   cadastrar_exercicio_clinica: 'Cadastrando o exercício no acervo da clínica',
 };
@@ -51,7 +55,15 @@ const CLINIC_TOOLS = [
   'cadastrar_exercicio_clinica',
 ];
 
-const PLATFORM_TOOLS = ['painel_administrativo', 'consultar_exercicios', 'salvar_exercicio_global'];
+const PLATFORM_TOOLS = [
+  'painel_administrativo',
+  'consultar_exercicios',
+  'salvar_exercicio_global',
+  'metricas_assinaturas',
+  'inadimplentes',
+  'taxa_cancelamento_por_plano',
+  'clientes_em_risco',
+];
 
 const TOOL_NAMES_BY_ROLE: Record<AppRole, string[]> = {
   admin: CLINIC_TOOLS,
@@ -476,6 +488,68 @@ export const buildToolDefinitions = (role: AppRole): Array<Record<string, unknow
         },
       },
     ],
+    metricas_assinaturas: [
+      {
+        name: 'metricas_assinaturas',
+        description:
+          'Devolve KPIs de assinaturas do período (clientes, ativos, novos, cancelados, inadimplentes, taxa de cancelamento e receita recorrente) e a quebra por plano.',
+        parameters: {
+          type: 'object',
+          properties: {
+            periodo: {
+              type: 'string',
+              enum: ['mes', 'mes_anterior', '30d', '90d', 'ano', '12m'],
+              default: 'mes',
+              description: 'Período da consulta. Padrão mes.',
+            },
+            plano: { type: 'string', description: 'Código do plano para filtrar, quando desejado.' },
+          },
+        },
+      },
+    ],
+    inadimplentes: [
+      {
+        name: 'inadimplentes',
+        description:
+          'Lista as clínicas com cobrança em aberto vencida há pelo menos N dias, com valor, dias de atraso e se a clínica continuou acessando o aplicativo depois do vencimento.',
+        parameters: {
+          type: 'object',
+          properties: {
+            dias: { type: 'integer', minimum: 1, default: 15, description: 'Mínimo de dias de atraso. Padrão 15.' },
+          },
+        },
+      },
+    ],
+    taxa_cancelamento_por_plano: [
+      {
+        name: 'taxa_cancelamento_por_plano',
+        description: 'Compara a taxa de cancelamento entre os planos.',
+        parameters: {
+          type: 'object',
+          properties: {
+            periodo: {
+              type: 'string',
+              enum: ['mes', 'mes_anterior', '30d', '90d', 'ano', '12m'],
+              default: '12m',
+              description: 'Período da comparação. Padrão 12m.',
+            },
+          },
+        },
+      },
+    ],
+    clientes_em_risco: [
+      {
+        name: 'clientes_em_risco',
+        description:
+          'Lista as clínicas com maior risco de churn, com pontuação de 0 a 100, faixa de risco, sinal principal e ação sugerida.',
+        parameters: {
+          type: 'object',
+          properties: {
+            dias: { type: 'integer', minimum: 1, default: 30, description: 'Janela de análise em dias. Padrão 30.' },
+          },
+        },
+      },
+    ],
     salvar_exercicio_global: [
       {
         name: 'salvar_exercicio_global',
@@ -659,6 +733,50 @@ export const executeTool = async (
         toRpcArgs({ p_search: 'busca', p_limit: 'limite' }, args),
         'Não foi possível consultar os dados da plataforma.',
       );
+
+    case 'metricas_assinaturas':
+      return callReadRpc(
+        ctx,
+        'ai_platform_subscription_metrics',
+        toRpcArgs({ p_periodo: 'periodo', p_plano: 'plano' }, args),
+        'Não foi possível consultar as métricas de assinaturas.',
+      );
+
+    case 'inadimplentes':
+      return callReadRpc(
+        ctx,
+        'ai_platform_delinquents',
+        toRpcArgs({ p_dias: 'dias' }, args),
+        'Não foi possível consultar as cobranças em atraso.',
+      );
+
+    case 'taxa_cancelamento_por_plano':
+      return callReadRpc(
+        ctx,
+        'ai_platform_churn_by_plan',
+        toRpcArgs({ p_periodo: 'periodo' }, args),
+        'Não foi possível calcular o cancelamento por plano.',
+      );
+
+    case 'clientes_em_risco': {
+      const dias = asInteger(args.dias) ?? 30;
+      const { data, error } = await ctx.dbUser.rpc('ai_churn_scores', { p_dias: dias });
+      if (error) return rpcError(error, 'Não foi possível calcular o risco de churn das clínicas.');
+      const clientes = Array.isArray(data) ? data : [];
+      const ordenados = [...clientes].sort((left, right) => {
+        const leftScore = typeof asRecord(left).score === 'number' ? asRecord(left).score as number : 0;
+        const rightScore = typeof asRecord(right).score === 'number' ? asRecord(right).score as number : 0;
+        return rightScore - leftScore;
+      });
+      return {
+        payload: {
+          ok: true,
+          janela_dias: dias,
+          total: clientes.length,
+          clientes: ordenados.slice(0, 20),
+        },
+      };
+    }
 
     case 'salvar_exercicio_global':
       return callWriteRpc(

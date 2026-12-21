@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { ChurnRiskAlert } from '@/types';
 
 export interface ProfessionalPlanInfo {
   name: string | null;
@@ -140,5 +141,54 @@ export const adminService = {
         mrr: Number(payload.kpis?.mrr ?? 0),
       },
     };
+  },
+
+  getChurnRiskAlerts: async (): Promise<ChurnRiskAlert[]> => {
+    const { data, error } = await supabase
+      .from('ai_alerts')
+      .select('id, subject_profile_id, severidade, titulo, descricao, payload, created_at, profiles:subject_profile_id (nome_completo, avatar_url)')
+      .eq('tipo', 'churn_risco')
+      .eq('scope', 'plataforma')
+      .eq('lido', false)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('[AdminService] Erro ao buscar alertas de churn:', error);
+      return [];
+    }
+
+    const severityRank: Record<ChurnRiskAlert['severidade'], number> = {
+      critica: 4,
+      alta: 3,
+      media: 2,
+      baixa: 1,
+    };
+
+    return (data || []).map((row: any) => {
+      const clinicaNome = row.profiles?.nome_completo || 'Clínica';
+      const payload = row.payload && typeof row.payload === 'object' ? row.payload : {};
+      const sugestaoIa = typeof payload.sugestao_ia === 'string' && payload.sugestao_ia.trim()
+        ? payload.sugestao_ia
+        : null;
+      const acaoSugerida = sugestaoIa || (typeof payload.acao_sugerida === 'string' ? payload.acao_sugerida : '');
+
+      return {
+        id: row.id,
+        profileId: row.subject_profile_id,
+        clinicaNome,
+        avatar: row.profiles?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(clinicaNome)}`,
+        plano: typeof payload.plano_nome === 'string' ? payload.plano_nome : 'Sem plano',
+        severidade: row.severidade,
+        score: typeof payload.score === 'number' ? payload.score : 0,
+        descricao: typeof row.descricao === 'string' ? row.descricao : '',
+        acaoSugerida,
+        createdAt: row.created_at,
+      } satisfies ChurnRiskAlert;
+    }).sort((a, b) => severityRank[b.severidade] - severityRank[a.severidade] || b.score - a.score);
+  },
+
+  dismissChurnRiskAlert: async (id: string): Promise<void> => {
+    const { error } = await supabase.from('ai_alerts').update({ lido: true }).eq('id', id);
+    if (error) throw error;
   },
 };

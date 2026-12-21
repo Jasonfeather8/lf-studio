@@ -1,0 +1,1 @@
+grant execute on function public.ai_platform_subscription_metrics(text, text), public.ai_platform_delinquents(integer), public.ai_platform_churn_by_plan(text), public.ai_churn_scores(integer) to authenticated;

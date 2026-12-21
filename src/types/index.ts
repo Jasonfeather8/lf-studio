@@ -147,6 +147,19 @@ export interface AbandonmentAlert {
   createdAt: string;
 }
 
+export interface ChurnRiskAlert {
+  id: string;
+  profileId: string;
+  clinicaNome: string;
+  avatar: string;
+  plano: string;
+  severidade: 'baixa' | 'media' | 'alta' | 'critica';
+  score: number;
+  descricao: string;
+  acaoSugerida: string;
+  createdAt: string;
+}
+
 export interface DashboardChartData {
   label: string;
   pct: number;
