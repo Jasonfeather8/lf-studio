@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { PainAlert, DashboardChartData, RecentWorkout } from '../types';
+import { AbandonmentAlert, PainAlert, DashboardChartData, RecentWorkout } from '../types';
 
 export const dashboardService = {
   
@@ -300,5 +300,73 @@ export const dashboardService = {
       console.error('Error fetching patient exercises:', e);
       return [];
     }
+  },
+
+  getAbandonmentAlerts: async (): Promise<AbandonmentAlert[]> => {
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const userId = userData.user?.id;
+      if (!userId) return [];
+
+      const { data, error } = await supabase
+        .from('ai_alerts')
+        .select(`
+          id,
+          patient_id,
+          severidade,
+          titulo,
+          descricao,
+          payload,
+          created_at,
+          patients (
+            profiles:profile_id (
+              nome_completo,
+              avatar_url
+            )
+          )
+        `)
+        .eq('tipo', 'radar_abandono')
+        .eq('scope', 'clinica')
+        .eq('lido', false)
+        .eq('owner_id', userId)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('[DashboardService] Erro na query do Radar de Abandono:', error);
+        return [];
+      }
+
+      const severityRank: Record<AbandonmentAlert['severidade'], number> = {
+        critica: 4,
+        alta: 3,
+        media: 2,
+        baixa: 1,
+      };
+
+      return (data || []).map((row: any) => {
+        const patientName = row.patients?.profiles?.nome_completo || 'Paciente';
+        const payload = row.payload && typeof row.payload === 'object' ? row.payload : {};
+        return {
+          id: row.id,
+          patientId: row.patient_id,
+          patientName,
+          avatar: row.patients?.profiles?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(patientName)}`,
+          severidade: row.severidade,
+          titulo: row.titulo,
+          descricao: row.descricao,
+          score: typeof payload.score === 'number' ? payload.score : 0,
+          acaoSugerida: typeof payload.acao_sugerida === 'string' ? payload.acao_sugerida : '',
+          createdAt: row.created_at,
+        } satisfies AbandonmentAlert;
+      }).sort((a, b) => severityRank[b.severidade] - severityRank[a.severidade] || b.score - a.score);
+    } catch (e) {
+      console.error('Error fetching abandonment alerts:', e);
+      return [];
+    }
+  },
+
+  dismissAbandonmentAlert: async (id: string): Promise<void> => {
+    const { error } = await supabase.from('ai_alerts').update({ lido: true }).eq('id', id);
+    if (error) throw error;
   }
 };

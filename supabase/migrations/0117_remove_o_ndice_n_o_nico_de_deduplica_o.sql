@@ -1,0 +1,1 @@
+drop index if exists public.ai_alerts_dedupe_idx

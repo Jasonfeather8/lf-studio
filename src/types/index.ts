@@ -134,6 +134,19 @@ export interface PainAlert {
   avatar: string;
 }
 
+export interface AbandonmentAlert {
+  id: string;
+  patientId: string;
+  patientName: string;
+  avatar: string;
+  severidade: 'baixa' | 'media' | 'alta' | 'critica';
+  titulo: string;
+  descricao: string;
+  score: number;
+  acaoSugerida: string;
+  createdAt: string;
+}
+
 export interface DashboardChartData {
   label: string;
   pct: number;

@@ -1,0 +1,1 @@
+create unique index ai_alerts_dedupe_unique_idx on public.ai_alerts (dedupe_key) where dedupe_key is not null

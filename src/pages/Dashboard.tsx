@@ -6,18 +6,20 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import PatientRotinaView from '../components/dashboard/PatientRotinaView';
 import PainReportCard from '../components/dashboard/PainReportCard';
+import AbandonmentAlertCard from '../components/dashboard/AbandonmentAlertCard';
 import WeeklyAdherenceChart from '../components/dashboard/WeeklyAdherenceChart';
 import KPICard from '../components/dashboard/KPICard';
-import { TrendingUp, Users, Activity, AlertCircle, ChevronRight, Calendar, Clock, Info, SlidersHorizontal } from 'lucide-react';
+import { TrendingUp, Users, AlertCircle, Clock, Info, SlidersHorizontal, Radar } from 'lucide-react';
 import { useAdherenceStatsQuery } from '../hooks/queries/useAdherence';
-import { useDashboardQueries } from '../hooks/queries/useDashboard';
+import { useDashboardQueries, useDismissAbandonmentAlertMutation } from '../hooks/queries/useDashboard';
 
 export default function Dashboard() {
   const { role } = useAuth();
   const navigate = useNavigate();
   const { setActivePatientId } = useUIStore();
   const { data: stats } = useAdherenceStatsQuery();
-  const { painReports, recentWorkouts } = useDashboardQueries();
+  const { painReports, recentWorkouts, abandonmentAlerts } = useDashboardQueries();
+  const dismissAbandonmentAlert = useDismissAbandonmentAlertMutation();
 
   const isProfessional = role === 'admin' || role === 'super_admin';
 
@@ -46,8 +48,8 @@ export default function Dashboard() {
       </div>
 
       {/* Grid de KPIs Reutilizáveis */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <KPICard 
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <KPICard
           title="Pacientes Ativos"
           value={stats?.pacientesAtivosCount || 0}
           subValue={stats?.pacientesAtivosCrescimento}
@@ -76,7 +78,39 @@ export default function Dashboard() {
           icon={AlertCircle}
           variant="red"
         />
+
+        <KPICard
+          title="Radar de Abandono"
+          value={abandonmentAlerts?.length || 0}
+          icon={Radar}
+          variant="amber"
+        />
       </div>
+
+      <section className="bg-white dark:bg-neutral-900 p-6 rounded-[32px] border border-slate-100 dark:border-neutral-800 shadow-sm">
+        <div className="flex items-center justify-between mb-5 pb-3 border-b border-slate-50 dark:border-neutral-800">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Radar className="w-4 h-4 text-amber-600" />
+            Radar de Abandono
+          </h2>
+          <span className="text-xs font-bold text-slate-500 dark:text-neutral-400 bg-slate-100 dark:bg-neutral-800 px-2.5 py-1 rounded-full">
+            {abandonmentAlerts?.length || 0}
+          </span>
+        </div>
+        {abandonmentAlerts && abandonmentAlerts.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {abandonmentAlerts.map((alert) => (
+              <AbandonmentAlertCard
+                key={alert.id}
+                alert={alert}
+                onDismiss={(id) => dismissAbandonmentAlert.mutate(id)}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-400 text-center py-6">Nenhum paciente está em risco de abandono.</p>
+        )}
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Gráfico */}

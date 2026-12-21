@@ -1,0 +1,1 @@
+grant execute on function public.ai_abandonment_scores(integer), public.ai_scan_abandonment_radar(integer) to service_role
