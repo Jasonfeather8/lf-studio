@@ -6,7 +6,7 @@ import Button from '../components/ui/Button';
 import ExerciseCard from '../components/exercises/ExerciseCard';
 import ExerciseVideoPlayerModal from '../components/exercises/ExerciseVideoPlayerModal';
 import BunnyThumbnail from '../components/exercises/BunnyThumbnail';
-import { Search, Plus, Save, ChevronLeft, ChevronRight, Dumbbell, Filter, Youtube, Link as LinkIcon, Video } from 'lucide-react';
+import { Search, Plus, Save, ChevronLeft, ChevronRight, Dumbbell, Filter, Youtube, Link as LinkIcon, Video, X } from 'lucide-react';
 import Modal from '../components/Modal';
 import { getVideoInfo } from '../utils/video';
 import DeviceVideoUpload from '../components/exercises/DeviceVideoUpload';
@@ -196,6 +196,47 @@ export default function Exercises() {
           Novo Exercício
         </Button>
       </div>
+
+      {isFilterOpen && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 bg-white dark:bg-neutral-900 p-4 rounded-3xl border border-neutral-100 dark:border-neutral-800">
+          <select
+            value={selectedApparatus}
+            onChange={(e) => { setSelectedApparatus(e.target.value); setCurrentPage(1); }}
+            className="flex-1 bg-[#f4f7f6] dark:bg-neutral-800 border-none rounded-2xl px-4 py-3 text-xs font-bold text-neutral-600 dark:text-neutral-300 outline-none focus:ring-1 focus:ring-[#0a5c4e]"
+            data-testid="filtro-aparelho"
+          >
+            <option value="">Aparelho</option>
+            {APARELHOS.map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+          <select
+            value={selectedPathology}
+            onChange={(e) => { setSelectedPathology(e.target.value); setCurrentPage(1); }}
+            className="flex-1 bg-[#f4f7f6] dark:bg-neutral-800 border-none rounded-2xl px-4 py-3 text-xs font-bold text-neutral-600 dark:text-neutral-300 outline-none focus:ring-1 focus:ring-[#0a5c4e]"
+            data-testid="filtro-patologia"
+          >
+            <option value="">Patologia</option>
+            {PATOLOGIAS.map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+          <select
+            value={selectedObjective}
+            onChange={(e) => { setSelectedObjective(e.target.value); setCurrentPage(1); }}
+            className="flex-1 bg-[#f4f7f6] dark:bg-neutral-800 border-none rounded-2xl px-4 py-3 text-xs font-bold text-neutral-600 dark:text-neutral-300 outline-none focus:ring-1 focus:ring-[#0a5c4e]"
+            data-testid="filtro-objetivo"
+          >
+            <option value="">Objetivo</option>
+            {OBJETIVOS.map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+          <button
+            type="button"
+            onClick={() => { setSelectedApparatus(''); setSelectedPathology(''); setSelectedObjective(''); setCurrentPage(1); }}
+            className="shrink-0 rounded-2xl px-4 py-3 text-xs font-bold text-neutral-500 bg-neutral-100 hover:bg-neutral-200 dark:text-neutral-300 dark:bg-neutral-800 dark:hover:bg-neutral-700"
+            data-testid="limpar-filtros"
+          >
+            <X className="inline-block w-3.5 h-3.5 mr-1.5" />
+            Limpar filtros
+          </button>
+        </div>
+      )}
 
       <div className="flex gap-1 bg-slate-100 dark:bg-neutral-900 p-1 rounded-2xl w-fit">
         <button onClick={() => { setActiveTab('mine'); setCurrentPage(1); }} className={`px-6 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${activeTab === 'mine' ? 'bg-white dark:bg-neutral-800 text-[#0a5c4e] dark:text-teal-400 shadow-sm' : 'text-neutral-500'}`}>Meus Exercícios</button>
