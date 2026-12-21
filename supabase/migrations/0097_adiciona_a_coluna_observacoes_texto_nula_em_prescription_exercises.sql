@@ -1,0 +1,1 @@
+ALTER TABLE public.prescription_exercises ADD COLUMN IF NOT EXISTS observacoes text;

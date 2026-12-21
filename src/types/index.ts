@@ -81,6 +81,7 @@ export interface PrescriptionExercise {
   local_execucao: 'estúdio' | 'casa';
   ordem: number;
   dias_semana?: number[]; // Optional per-exercise weekdays
+  observacoes?: string;
 }
 
 export interface PatientAdherence {

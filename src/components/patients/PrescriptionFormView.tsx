@@ -17,6 +17,7 @@ import {
   usePrescriptionExercisesQuery, usePatientAdherenceQuery, useProfilesQuery, usePatientExamsQuery } from '../../hooks';
 import { ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Bar, LineChart, Line } from 'recharts';
 import Modal from '../Modal';
+import MultiSelectFilter from '../exercises/MultiSelectFilter';
 import { getVideoInfo } from '../../utils/video';
 
 interface PrescriptionFormViewProps {
@@ -89,9 +90,9 @@ export default function PrescriptionFormView({
   };
 
   const [searchExTerm, setSearchExTerm] = useState('');
-  const [selectedApparatus, setSelectedApparatus] = useState('');
-  const [selectedPatologia, setSelectedPatologia] = useState('');
-  const [selectedObjetivo, setSelectedObjetivo] = useState('');
+  const [selectedApparatus, setSelectedApparatus] = useState<string[]>([]);
+  const [selectedPatologia, setSelectedPatologia] = useState<string[]>([]);
+  const [selectedObjetivo, setSelectedObjetivo] = useState<string[]>([]);
   const [activeExTab, setActiveExTab] = useState<'mine' | 'global'>('mine');
 
   const [configModalOpen, setConfigModalOpen] = useState(false);
@@ -128,7 +129,7 @@ export default function PrescriptionFormView({
       tempo_descanso: pe.tempo_descanso,
       local_execucao: pe.local_execucao as 'estúdio' | 'casa',
       dias_semana: pe.dias_semana || [],
-      observacoes: '',
+      observacoes: pe.observacoes || '',
       ordem: pe.ordem,
     })));
   }, [prescriptionExercises]);
@@ -231,6 +232,7 @@ export default function PrescriptionFormView({
       tempo_descanso: Number(item.tempo_descanso),
       local_execucao: item.local_execucao,
       dias_semana: item.dias_semana || [],
+      observacoes: item.observacoes?.trim() || undefined,
       ordem: index + 1,
     }));
 
@@ -293,9 +295,9 @@ export default function PrescriptionFormView({
   const filteredCatalog = tabFilteredExercises.filter((ex) => {
     const matchesSearch = ex.nome.toLowerCase().includes(searchExTerm.toLowerCase()) ||
                           ex.descricao.toLowerCase().includes(searchExTerm.toLowerCase());
-    const matchesApparatus = selectedApparatus === '' || ex.tags_aparelho.includes(selectedApparatus);
-    const matchesPatologia = selectedPatologia === '' || ex.tags_patologia.includes(selectedPatologia);
-    const matchesObjetivo = selectedObjetivo === '' || ex.tags_objetivo.includes(selectedObjetivo);
+    const matchesApparatus = selectedApparatus.length === 0 || selectedApparatus.some((tag) => ex.tags_aparelho.includes(tag));
+    const matchesPatologia = selectedPatologia.length === 0 || selectedPatologia.some((tag) => ex.tags_patologia.includes(tag));
+    const matchesObjetivo = selectedObjetivo.length === 0 || selectedObjetivo.some((tag) => ex.tags_objetivo.includes(tag));
     return matchesSearch && matchesApparatus && matchesPatologia && matchesObjetivo;
   });
 
@@ -455,30 +457,27 @@ export default function PrescriptionFormView({
                 className="w-full bg-[#f4f7f6] dark:bg-neutral-850 border-none rounded-xl pl-9 pr-3 py-2.5 text-xs text-neutral-800 dark:text-white font-medium"
               />
             </div>
-            <select
+            <MultiSelectFilter
+              label="Aparelho"
+              options={allApparatus}
               value={selectedApparatus}
-              onChange={(e) => setSelectedApparatus(e.target.value)}
-              className="bg-[#f4f7f6] dark:bg-neutral-850 border-none rounded-xl px-3 py-2.5 text-xs font-bold text-neutral-600 dark:text-neutral-300 focus:outline-none"
-            >
-              <option value="">Aparelho</option>
-              {allApparatus.map((app) => <option key={app} value={app}>{app}</option>)}
-            </select>
-            <select
+              onChange={setSelectedApparatus}
+              testId="filtro-multi-aparelho"
+            />
+            <MultiSelectFilter
+              label="Patologia"
+              options={allPathologies}
               value={selectedPatologia}
-              onChange={(e) => setSelectedPatologia(e.target.value)}
-              className="bg-[#f4f7f6] dark:bg-neutral-850 border-none rounded-xl px-3 py-2.5 text-xs font-bold text-neutral-600 dark:text-neutral-300 focus:outline-none"
-            >
-              <option value="">Patologia</option>
-              {allPathologies.map((pat) => <option key={pat} value={pat}>{pat}</option>)}
-            </select>
-            <select
+              onChange={setSelectedPatologia}
+              testId="filtro-multi-patologia"
+            />
+            <MultiSelectFilter
+              label="Objetivo"
+              options={allObjetivos}
               value={selectedObjetivo}
-              onChange={(e) => setSelectedObjetivo(e.target.value)}
-              className="bg-[#f4f7f6] dark:bg-neutral-850 border-none rounded-xl px-3 py-2.5 text-xs font-bold text-neutral-600 dark:text-neutral-300 focus:outline-none"
-            >
-              <option value="">Objetivo</option>
-              {allObjetivos.map((obj) => <option key={obj} value={obj}>{obj}</option>)}
-            </select>
+              onChange={setSelectedObjetivo}
+              testId="filtro-multi-objetivo"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -578,6 +577,10 @@ export default function PrescriptionFormView({
                         </div>
                       </div>
                       <div>
+                        <label className="text-[8px] font-black text-neutral-400 uppercase">Observações</label>
+                        <textarea value={item.observacoes || ''} onChange={e => handleUpdateCartItem(index, 'observacoes', e.target.value)} className="w-full bg-[#f4f7f6] dark:bg-neutral-800 rounded-lg py-1 px-2 text-xs font-bold outline-none resize-y" rows={2} />
+                      </div>
+                      <div>
                         <label className="text-[8px] font-black text-neutral-400 uppercase">Local</label>
                         <select
                           value={item.local_execucao}
@@ -630,6 +633,15 @@ export default function PrescriptionFormView({
               <option value="estúdio">Estúdio</option>
               <option value="casa">Casa</option>
             </select>
+          </div>
+          <div>
+            <label className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-1.5 block">Observações</label>
+            <textarea
+              value={exConfig.observacoes}
+              onChange={e => setExConfig({ ...exConfig, observacoes: e.target.value })}
+              className="w-full bg-[#f4f7f6] dark:bg-neutral-800 rounded-xl p-3 text-xs font-bold outline-none resize-y"
+              rows={3}
+            />
           </div>
           <button type="submit" className="w-full bg-[#0a5c4e] text-white py-3.5 rounded-xl font-black text-xs uppercase cursor-pointer">Adicionar ao Plano</button>
         </form>
