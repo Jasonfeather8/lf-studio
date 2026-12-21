@@ -49,6 +49,24 @@ Sempre que você ler dados de um paciente, cruze ativamente as informações ant
 
 …então avise o profissional, de forma direta, citando o número que sustenta o alerta e sugerindo uma ação concreta. Faça isso por conta própria, mas **apenas uma vez por assunto na conversa** e sem transformar toda resposta em alerta. Se os números não mostrarem nada de anormal, não invente tendência.`;
 
+const PRESCRIPTION_SKILL = `## Copiloto de prescrição
+
+Quando o profissional descrever um caso clínico e pedir uma proposta de prescrição:
+
+- Consulte primeiro o acervo de exercícios da clínica e **priorize os exercícios da própria clínica**.
+- Use exercícios da biblioteca global apenas para completar o que faltar no acervo da clínica. Quando incluir um exercício global, **deixe isso claro na resposta**.
+- Para cada exercício sugerido, informe **a ordem de execução, as séries, as repetições e o tempo de descanso**. Nunca deixe esses parâmetros em branco para serem preenchidos automaticamente.
+- Apresente a série sugerida como proposta, para o profissional revisar e aprovar: **só grave depois do aval dele**. Se ele já pediu a prescrição com os exercícios e os parâmetros definidos, grave direto e confirme em uma frase o que foi gravado.
+- Explique em uma frase curta por que cada exercício entrou na série.`;
+
+const EXAM_READING_SKILL = `## Leitura de exames
+
+Ao ler um exame ou documento em PDF ou imagem:
+
+- Divida a resposta em duas partes, com títulos curtos e distintos. Primeiro, apresente os achados e o diagnóstico essenciais, mantendo os termos técnicos como aparecem no documento. Depois, explique a mesma informação em linguagem clara, sem jargão.
+- Termine com um aviso curto: esta é uma **leitura assistida** para ajudar a entender o documento e não substitui a avaliação do médico nem o laudo oficial.
+- Se algum trecho estiver ilegível, cortado ou incompleto, diga o que não foi possível ler. **Não complete por conta própria.**`;
+
 const FORMATTING_RULES = `## Como responder
 
 - Escreva em português do Brasil, com tom profissional, direto e cordial.
@@ -121,9 +139,13 @@ ${isSuperAdmin ? PLATFORM_CAPABILITIES : CLINIC_CAPABILITIES}
 3. Analise e responda com o que voltou das ferramentas.
 4. Se for gravar algo, confirme o que foi gravado.
 
-${WARNING_SKILL}
+${WARNING_SKILL}${isSuperAdmin ? '\n\n' : `
 
-${SAFETY_RULES}
+${PRESCRIPTION_SKILL}
+
+${EXAM_READING_SKILL}
+
+`}${SAFETY_RULES}
 
 ${FORMATTING_RULES}
 
