@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, History, Loader2, RefreshCw, Send, Sparkles, Square } from 'lucide-react';
 import { useAiChat } from '../../hooks/useAiChat';
 import { useAiConversations } from '../../hooks/queries/useAiConversations';
+import { useUIStore } from '../../store/uiStore';
 import AiChatErrorCard from './AiChatErrorCard';
 import AiChatSteps from './AiChatSteps';
 import AiConversationDrawer from './AiConversationDrawer';
@@ -57,6 +58,9 @@ export default function AiChatPanel({ onClose }: { onClose: () => void }) {
     retryList,
   } = useAiConversations();
 
+  const pendingChatPrompt = useUIStore((state) => state.pendingChatPrompt);
+  const consumeChatPrompt = useUIStore((state) => state.consumeChatPrompt);
+
   const [input, setInput] = useState('');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -68,6 +72,17 @@ export default function AiChatPanel({ onClose }: { onClose: () => void }) {
     const node = scrollRef.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [messages, steps, error]);
+
+  /**
+   * Um atalho de outra tela pode abrir o painel já com o pedido escrito. O
+   * rascunho vai para o campo de texto, e não direto para a IA, para o
+   * profissional completar o caso antes de enviar.
+   */
+  useEffect(() => {
+    if (!pendingChatPrompt) return;
+    setInput(pendingChatPrompt);
+    consumeChatPrompt();
+  }, [pendingChatPrompt, consumeChatPrompt]);
 
   const submit = () => {
     const text = input.trim();

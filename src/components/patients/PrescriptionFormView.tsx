@@ -5,7 +5,7 @@ import {
   AlertCircle, Dumbbell, FileText, FileVideo, Shield, Info, MoreVertical,
   Camera, FileUp, ListChecks, Play, Pause, ExternalLink, Timer, ArrowRight,
   TrendingUp, Download, Eye, RefreshCw, BarChart2, MessageCircle
-, Edit, Copy, ClipboardList, ChevronLeft, Plus, UploadCloud, UserCheck, RotateCcw, Clock, Check, GripVertical, Loader2, Video} from 'lucide-react';
+, Edit, Copy, ClipboardList, ChevronLeft, Plus, UploadCloud, UserCheck, RotateCcw, Clock, Check, GripVertical, Loader2, Video, Sparkles} from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useUIStore } from '../../store/uiStore';
 import { useAuth } from '@/contexts/AuthContext';
@@ -41,11 +41,13 @@ export default function PrescriptionFormView({
   onBack,
   triggerToast,
 }: PrescriptionFormViewProps) {
-  const { activePatientId } = useUIStore();
+  const { activePatientId, openChatWithPrompt } = useUIStore();
   const { user, loading: authLoading } = useAuth();
   const targetId = editingPrescriptionId || duplicatePrescriptionId;
   const isEditing = !!editingPrescriptionId;
   const { data: exercisesData, error: exercisesError } = useExercisesQuery();
+  const { data: patientsData } = usePatientsQuery();
+  const { data: profilesData } = useProfilesQuery();
   const {
     data: prescription,
     isLoading: isPrescriptionLoading,
@@ -313,6 +315,27 @@ export default function PrescriptionFormView({
         ? getErrorMessage(exercisesError, 'Não foi possível carregar o catálogo de exercícios.')
         : null;
 
+  const activePatientProfileId = patientsData?.data.find(
+    (patient) => patient.id === activePatientId,
+  )?.profile_id;
+  const activePatientName = profilesData?.find(
+    (profile) => profile.id === activePatientProfileId,
+  )?.nome_completo;
+
+  /**
+   * Atalho opcional: abre o copiloto com o pedido já escrito e o paciente
+   * identificado. O texto fica no campo de mensagem para o profissional
+   * completar o caso clínico antes de enviar.
+   */
+  const handleSuggestWithAi = () => {
+    const nome = activePatientName?.trim();
+    openChatWithPrompt(
+      nome
+        ? `Me ajude a montar uma prescrição para ${nome}. Considere o histórico e os exames registrados no prontuário.`
+        : 'Me ajude a montar uma prescrição para o paciente que estou atendendo.',
+    );
+  };
+
   return (
     <div className="space-y-6 animate-fadeIn">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-neutral-100 dark:border-neutral-800">
@@ -340,7 +363,17 @@ export default function PrescriptionFormView({
           </div>
         </div>
 
-        <div className="flex items-center gap-4 self-stretch sm:self-auto justify-end">
+        <div className="flex flex-wrap items-center gap-3 self-stretch sm:self-auto justify-end">
+          <button
+            type="button"
+            data-testid="btn-sugerir-com-ia"
+            onClick={handleSuggestWithAi}
+            title="Abrir o copiloto de IA com o contexto deste paciente"
+            className="flex items-center gap-2 rounded-2xl border border-[#0a5c4e]/30 bg-white px-5 py-3 text-xs font-black text-[#0a5c4e] transition-colors hover:bg-[#0a5c4e]/5 dark:border-[#52bfa6]/40 dark:bg-neutral-900 dark:text-[#52bfa6] dark:hover:bg-neutral-800 cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Sugerir com IA</span>
+          </button>
           <button
             id="btn-salvar-prescricao"
             data-testid="btn-salvar-prescricao"

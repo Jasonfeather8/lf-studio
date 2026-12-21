@@ -26,6 +26,14 @@ interface UIState {
   // Painel de conversa com a Inteligência Artificial
   isChatOpen: boolean;
   setChatOpen: (isOpen: boolean) => void;
+  /**
+   * Rascunho que o painel de IA carrega ao abrir, escrito pelos atalhos das
+   * telas (por exemplo, o copiloto de prescrição). Fica só em memória: é
+   * consumido assim que o painel o exibe.
+   */
+  pendingChatPrompt: string | null;
+  openChatWithPrompt: (prompt: string) => void;
+  consumeChatPrompt: () => string | null;
 
   setCompanyWhatsapp: (phone: string) => void;
 
@@ -45,7 +53,7 @@ interface UIState {
 
 export const useUIStore = create<UIState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       currentRoute: 'login',
       theme: 'light',
       currentUser: null,
@@ -65,6 +73,14 @@ export const useUIStore = create<UIState>()(
       setHistoryDrawerOpen: (isOpen) => set({ isHistoryDrawerOpen: isOpen }),
       isChatOpen: false,
       setChatOpen: (isOpen) => set({ isChatOpen: isOpen }),
+      pendingChatPrompt: null,
+      openChatWithPrompt: (prompt) => set({ pendingChatPrompt: prompt, isChatOpen: true }),
+      consumeChatPrompt: () => {
+        const { pendingChatPrompt } = get();
+        if (pendingChatPrompt === null) return null;
+        set({ pendingChatPrompt: null });
+        return pendingChatPrompt;
+      },
       setCompanyWhatsapp: (phone) => set({ companyWhatsapp: phone }),
 
       setRoute: (route) => set({ currentRoute: route }),
