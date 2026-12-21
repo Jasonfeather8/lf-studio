@@ -259,3 +259,43 @@ export interface PlanFeature {
 export interface PlanWithFeatures extends Plan {
   features: PlanFeature[];
 }
+
+/** Dados de uma semana no laudo de evolução. */
+export interface EvolutionReportWeek {
+  rotulo: string;
+  inicio: string;
+  fim: string;
+  sessoes: number;
+  esperadas: number;
+  adesao: number;
+  media_borg: number;
+  episodios_dor: number;
+}
+
+/** Indicadores consolidados do período analisado. */
+export interface EvolutionReportTotals {
+  sessoes: number;
+  dias_esperados: number;
+  adesao: number;
+  registros: number;
+  media_borg: number;
+  registros_com_dor: number;
+}
+
+/** Laudo clínico de evolução com dados da RPC e análise textual. */
+export interface EvolutionReport {
+  gerado_em: string;
+  paciente: { nome: string | null; patologia_principal: string | null };
+  profissional: { nome: string | null };
+  janela_semanas: number;
+  periodo: { inicio: string; fim: string };
+  totais: EvolutionReportTotals;
+  semanas: EvolutionReportWeek[];
+  observacoes_dor: string[];
+  analise: {
+    resumo: string;
+    destaques: string[];
+    recomendacoes: string[];
+    conclusao: string;
+  };
+}
