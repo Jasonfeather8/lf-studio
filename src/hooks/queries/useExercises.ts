@@ -3,6 +3,15 @@ import { exerciseService, ExerciseQueryParams } from '../../services/exerciseSer
 import { Exercise } from '../../types';
 import { KEYS } from '../keys';
 
+export function useExercisePathologySearchQuery(patologia: string) {
+  const termo = patologia.trim();
+  return useQuery({
+    queryKey: [...KEYS.EXERCISES, 'patologia', termo],
+    queryFn: () => exerciseService.searchByPathology(termo),
+    enabled: termo.length >= 3,
+  });
+}
+
 export function useExercisesQuery(params?: ExerciseQueryParams) {
   return useQuery({
     queryKey: [...KEYS.EXERCISES, params],

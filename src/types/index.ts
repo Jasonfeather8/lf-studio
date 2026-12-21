@@ -38,6 +38,19 @@ export interface Exercise {
   status: 'ativo' | 'inativo'; // Soft Delete
 }
 
+/** Resultado da busca de exercícios por patologia (RPC ai_get_exercises_by_pathology). */
+export interface ExercisePathologyMatch {
+  id: string;
+  nome: string;
+  descricao: string;
+  tags_aparelho: string[];
+  tags_patologia: string[];
+  tags_objetivo: string[];
+  escopo: 'clinica' | 'global';
+  tem_video: boolean;
+  correspondencia: 'etiqueta' | 'etiqueta_aproximada' | 'nome' | 'descricao';
+}
+
 export type BunnyVideoStatusLabel = 'Enviando' | 'Processando' | 'Concluído' | 'Erro' | 'Indisponível';
 
 export interface BunnyVideo {

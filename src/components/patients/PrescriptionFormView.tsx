@@ -5,14 +5,14 @@ import {
   AlertCircle, Dumbbell, FileText, FileVideo, Shield, Info, MoreVertical,
   Camera, FileUp, ListChecks, Play, Pause, ExternalLink, Timer, ArrowRight,
   TrendingUp, Download, Eye, RefreshCw, BarChart2, MessageCircle
-, Edit, Copy, ClipboardList, ChevronLeft, Plus, UploadCloud, UserCheck, RotateCcw, Clock, Check, GripVertical, Loader2, Video, Sparkles} from 'lucide-react';
+, Edit, Copy, ClipboardList, ChevronLeft, Plus, UploadCloud, UserCheck, RotateCcw, Clock, Check, GripVertical, Loader2, Video, Sparkles, Stethoscope} from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useUIStore } from '../../store/uiStore';
 import { useAuth } from '@/contexts/AuthContext';
 import { Patient, Prescription, PrescriptionExercise, Exercise } from '../../types';
 import {
   usePatientsQuery, useCreatePatientMutation, useUpdatePatientMutation, useDeletePatientMutation,
-  useExercisesQuery,
+  useExercisesQuery, useExercisePathologySearchQuery,
   usePrescriptionQuery, useCreatePrescriptionMutation, useUpdatePrescriptionMutation, useDeletePrescriptionMutation,
   usePrescriptionExercisesQuery, usePatientAdherenceQuery, useProfilesQuery, usePatientExamsQuery } from '../../hooks';
 import { ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Bar, LineChart, Line } from 'recharts';
@@ -108,6 +108,14 @@ export default function PrescriptionFormView({
     observacoes: '',
   });
 
+  const [pathologyTerm, setPathologyTerm] = useState('');
+  const [submittedPathology, setSubmittedPathology] = useState('');
+  const {
+    data: pathologyMatches,
+    isFetching: isPathologyLoading,
+    error: pathologyError,
+  } = useExercisePathologySearchQuery(submittedPathology);
+
   const createPrescriptionMutation = useCreatePrescriptionMutation();
   const updatePrescriptionMutation = useUpdatePrescriptionMutation();
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -174,14 +182,14 @@ export default function PrescriptionFormView({
     setConfigModalOpen(false);
   };
 
-  const handleQuickAdd = (ex: Exercise) => {
-    if (cart.some(item => item.exercise_id === ex.id)) {
+  const handleQuickAdd = (exerciseId: string) => {
+    if (cart.some(item => item.exercise_id === exerciseId)) {
       triggerToast('Este exercício já está na prescrição.', activePatientId, 'info');
       return;
     }
 
     const newCartItem = {
-      exercise_id: ex.id,
+      exercise_id: exerciseId,
       series: 3,
       repeticoes: '12',
       tempo_descanso: 60,
@@ -289,6 +297,13 @@ export default function PrescriptionFormView({
   };
 
   const allExercisesArr = exercisesData?.data || [];
+  const pathologyResults = pathologyMatches ?? [];
+  const exerciseNames = useMemo(() => {
+    const map = new Map<string, string>();
+    allExercisesArr.forEach((ex) => map.set(ex.id, ex.nome));
+    pathologyResults.forEach((ex) => map.set(ex.id, ex.nome));
+    return map;
+  }, [allExercisesArr, pathologyResults]);
   const activeExercises = allExercisesArr.filter(e => e.status === 'ativo') || [];
   const tabFilteredExercises = activeExercises.filter(ex =>
     activeExTab === 'mine' ? ex.physio_id === user?.id : !ex.physio_id
@@ -334,6 +349,23 @@ export default function PrescriptionFormView({
         ? `Me ajude a montar uma prescrição para ${nome}. Considere o histórico e os exames registrados no prontuário.`
         : 'Me ajude a montar uma prescrição para o paciente que estou atendendo.',
     );
+  };
+
+  /**
+   * Atalho do painel de patologia: quando o acervo não tem nada compatível,
+   * abre o copiloto já com o pedido de uma sugestão externa.
+   */
+  const handleSuggestExternal = (patologia: string) => {
+    openChatWithPrompt(
+      `Não encontrei exercícios compatíveis com "${patologia}" no acervo da clínica nem na biblioteca LF. ` +
+        'Sugira um exercício externo, deixando claro que a sugestão é externa e não verificada, com execução, biomecânica e orientações. ' +
+        'Depois de eu aprovar, cadastre no acervo da clínica para eu incluir na prescrição.',
+    );
+  };
+
+  const handleSearchByPathology = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmittedPathology(pathologyTerm.trim());
   };
 
   return (
@@ -459,6 +491,145 @@ export default function PrescriptionFormView({
         </div>
       </div>
 
+      <div
+        data-testid="painel-busca-patologia"
+        className="bg-white dark:bg-neutral-900 border border-neutral-100 dark:border-neutral-800 rounded-3xl p-5 shadow-sm space-y-4"
+      >
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-2xl bg-[#0a5c4e]/10 dark:bg-[#52bfa6]/15 flex items-center justify-center shrink-0">
+            <Stethoscope className="w-4 h-4 text-[#0a5c4e] dark:text-[#52bfa6]" />
+          </div>
+          <div>
+            <h4 className="text-xs font-black uppercase tracking-wider text-neutral-400">Buscar por patologia</h4>
+            <p className="text-[11px] font-medium text-neutral-500 mt-1">
+              Descreva a patologia ou a limitação (ex.: hérnia de disco, pós-operatório de joelho). A busca ignora acentuação e variações de escrita.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSearchByPathology} className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+            <input
+              type="text"
+              data-testid="input-busca-patologia"
+              value={pathologyTerm}
+              onChange={(e) => setPathologyTerm(e.target.value)}
+              placeholder="Ex.: Hérnia de disco"
+              className="w-full bg-[#f4f7f6] dark:bg-neutral-850 border-none rounded-xl pl-9 pr-3 py-2.5 text-xs text-neutral-800 dark:text-white font-medium"
+            />
+          </div>
+          <button
+            type="submit"
+            data-testid="btn-buscar-patologia"
+            disabled={pathologyTerm.trim().length < 3 || isPathologyLoading}
+            className="bg-[#0a5c4e] text-white dark:bg-[#52bfa6] dark:text-neutral-950 disabled:opacity-45 px-5 py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-2 cursor-pointer"
+          >
+            {isPathologyLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+            <span>Buscar</span>
+          </button>
+        </form>
+
+        {pathologyError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-bold text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>Não foi possível buscar exercícios para essa patologia.</span>
+          </div>
+        )}
+
+        {submittedPathology.trim().length >= 3 && !isPathologyLoading && !pathologyError && pathologyResults.length === 0 && (
+          <div
+            data-testid="busca-patologia-sem-resultado"
+            className="rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-800 p-4 space-y-3"
+          >
+            <p className="text-xs font-bold text-neutral-500 dark:text-neutral-300">
+              Nenhum exercício compatível com “{submittedPathology}” no acervo da clínica nem na biblioteca LF.
+            </p>
+            <button
+              type="button"
+              data-testid="btn-sugerir-externo-ia"
+              onClick={() => handleSuggestExternal(submittedPathology)}
+              className="flex items-center gap-2 rounded-2xl border border-[#0a5c4e]/30 bg-white px-4 py-2.5 text-xs font-black text-[#0a5c4e] transition-colors hover:bg-[#0a5c4e]/5 dark:border-[#52bfa6]/40 dark:bg-neutral-900 dark:text-[#52bfa6] dark:hover:bg-neutral-800 cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Pedir sugestão externa ao copiloto</span>
+            </button>
+            <p className="text-[10px] font-medium text-neutral-400">
+              A sugestão vem do conhecimento clínico da IA, fora do acervo, e só entra na prescrição depois do seu aval.
+            </p>
+          </div>
+        )}
+
+        {pathologyResults.length > 0 && (
+          <div className="space-y-3">
+            <p className="text-[10px] font-black uppercase tracking-wider text-neutral-400">
+              {pathologyResults.length} exercício(s) compatível(is)
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {pathologyResults.map((match) => {
+                const isAlreadyInCart = cart.some((item) => item.exercise_id === match.id);
+                return (
+                  <div
+                    key={match.id}
+                    data-testid="sugestao-patologia-item"
+                    className="p-3.5 rounded-2xl border border-neutral-100 dark:border-neutral-800 bg-[#fcfdfd] dark:bg-neutral-850 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <h5 className="text-xs font-extrabold text-neutral-800 dark:text-white leading-snug">{match.nome}</h5>
+                      <span
+                        className={`text-[9px] font-black px-1.5 py-0.5 rounded-md shrink-0 ${
+                          match.escopo === 'clinica'
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300'
+                            : 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300'
+                        }`}
+                      >
+                        {match.escopo === 'clinica' ? 'Clínica' : 'Biblioteca LF'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1 text-[9px] font-black px-1.5 py-0.5 rounded-md ${
+                          match.tem_video
+                            ? 'bg-[#0a5c4e]/10 text-[#0a5c4e] dark:bg-[#52bfa6]/15 dark:text-[#52bfa6]'
+                            : 'bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400'
+                        }`}
+                      >
+                        <Video size={10} />
+                        {match.tem_video ? 'Com vídeo' : 'Sem vídeo'}
+                      </span>
+                      {match.tags_patologia.slice(0, 3).map((tag) => (
+                        <span
+                          key={tag}
+                          className="text-[9px] font-bold text-neutral-500 bg-neutral-100 dark:bg-neutral-800 dark:text-neutral-300 px-1.5 py-0.5 rounded-md"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="btn-incluir-sugestao"
+                      disabled={isAlreadyInCart}
+                      onClick={() => handleQuickAdd(match.id)}
+                      className={`w-full py-2 rounded-xl text-[10px] font-black uppercase transition-all ${
+                        isAlreadyInCart
+                          ? 'bg-neutral-150/60 dark:bg-neutral-800/40 text-neutral-400 cursor-not-allowed'
+                          : 'bg-[#0a5c4e] text-white hover:bg-[#07473c] dark:bg-[#52bfa6] dark:text-neutral-950 cursor-pointer'
+                      }`}
+                    >
+                      {isAlreadyInCart ? 'Já está na série' : 'Incluir na série'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 bg-white dark:bg-neutral-900 border border-neutral-100 dark:border-neutral-800 rounded-3xl p-5 shadow-sm space-y-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
@@ -535,7 +706,7 @@ export default function PrescriptionFormView({
                         </div>
                       )}
                       <button
-                        onClick={() => !isAlreadyInCart && handleQuickAdd(ex)}
+                        onClick={() => !isAlreadyInCart && handleQuickAdd(ex.id)}
                         disabled={isAlreadyInCart}
                         className={`absolute right-2.5 bottom-2.5 w-8.5 h-8.5 rounded-full flex items-center justify-center shadow-lg transition-all ${
                           isAlreadyInCart
@@ -586,11 +757,10 @@ export default function PrescriptionFormView({
             ) : (
               <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
                 {cart.map((item, index) => {
-                  const info = allExercisesArr.find(e => e.id === item.exercise_id);
                   return (
                     <div key={index} className="p-3.5 bg-[#fcfdfd] dark:bg-neutral-850 rounded-2xl border border-neutral-100 dark:border-neutral-800 space-y-3">
                       <div className="flex justify-between items-center">
-                        <p className="text-xs font-black text-neutral-800 dark:text-white">{info?.nome}</p>
+                        <p className="text-xs font-black text-neutral-800 dark:text-white">{exerciseNames.get(item.exercise_id) ?? 'Exercício'}</p>
                         <button onClick={() => handleRemoveFromCart(index)} className="text-neutral-400 hover:text-red-500 cursor-pointer">
                           <Trash2 size={14} />
                         </button>

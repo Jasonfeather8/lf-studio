@@ -1,0 +1,1 @@
+revoke execute on function public.normalizar_termo_busca(text) from public, anon, authenticated;

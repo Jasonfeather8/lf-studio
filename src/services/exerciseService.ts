@@ -1,4 +1,4 @@
-import { Exercise } from '../types';
+import { Exercise, ExercisePathologyMatch } from '../types';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface ExerciseQueryParams {
@@ -71,6 +71,16 @@ export const exerciseService = {
       .maybeSingle();
     if (error) return undefined;
     return data as Exercise;
+  },
+
+  searchByPathology: async (patologia: string, limit = 30): Promise<ExercisePathologyMatch[]> => {
+    const { data, error } = await supabase.rpc('ai_get_exercises_by_pathology', {
+      p_patologia: patologia,
+      p_limit: limit,
+    });
+    if (error) throw error;
+    const payload = (data ?? {}) as { exercicios?: ExercisePathologyMatch[] };
+    return payload.exercicios ?? [];
   },
 
   create: async (exercise: Omit<Exercise, 'id'>): Promise<Exercise> => {

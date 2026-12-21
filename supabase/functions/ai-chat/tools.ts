@@ -13,6 +13,8 @@ export const TOOL_LABELS: Record<string, string> = {
   cadastrar_paciente: 'Cadastrando o paciente',
   painel_administrativo: 'Consultando os dados da plataforma',
   salvar_exercicio_global: 'Gravando na biblioteca global',
+  buscar_exercicios_por_patologia: 'Buscando exercícios para a patologia',
+  cadastrar_exercicio_clinica: 'Cadastrando o exercício no acervo da clínica',
 };
 
 /** Ferramentas que gravam: as falhas delas viram um cartão de erro na tela. */
@@ -21,6 +23,7 @@ export const WRITE_TOOLS = new Set([
   'editar_paciente',
   'cadastrar_paciente',
   'salvar_exercicio_global',
+  'cadastrar_exercicio_clinica',
 ]);
 
 const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
@@ -44,6 +47,8 @@ const CLINIC_TOOLS = [
   'salvar_prescricao',
   'editar_paciente',
   'cadastrar_paciente',
+  'buscar_exercicios_por_patologia',
+  'cadastrar_exercicio_clinica',
 ];
 
 const PLATFORM_TOOLS = ['painel_administrativo', 'consultar_exercicios', 'salvar_exercicio_global'];
@@ -282,6 +287,43 @@ export const buildToolDefinitions = (role: AppRole): Array<Record<string, unknow
         },
       },
     ],
+    buscar_exercicios_por_patologia: [
+      {
+        name: 'buscar_exercicios_por_patologia',
+        description:
+          'Busca exercícios compatíveis com uma patologia, uma lesão ou uma limitação. Procura pelas etiquetas de patologia do acervo da clínica e da biblioteca global, tolerando acentuação e variações de escrita, e informa quais exercícios têm vídeo.',
+        parameters: {
+          type: 'object',
+          properties: {
+            patologia: {
+              type: 'string',
+              description: 'Patologia, lesão ou limitação informada pelo profissional. Ex.: "hérnia de disco".',
+            },
+            limite: { type: 'integer', description: 'Quantidade máxima de resultados, de 1 a 100.' },
+          },
+          required: ['patologia'],
+        },
+      },
+    ],
+    cadastrar_exercicio_clinica: [
+      {
+        name: 'cadastrar_exercicio_clinica',
+        description:
+          'Cadastra um exercício novo no acervo da própria clínica, para reutilizar depois. Não grava na biblioteca global. Confirme os dados com o profissional antes de chamar.',
+        parameters: {
+          type: 'object',
+          properties: {
+            nome: { type: 'string', description: 'Nome do exercício. Obrigatório.' },
+            descricao: { type: 'string', description: 'Execução, biomecânica e orientações do exercício.' },
+            tags_aparelho: { type: 'array', items: { type: 'string' }, description: 'Etiquetas de aparelho.' },
+            tags_patologia: { type: 'array', items: { type: 'string' }, description: 'Etiquetas de patologia.' },
+            tags_objetivo: { type: 'array', items: { type: 'string' }, description: 'Etiquetas de objetivo.' },
+            midia_url: { type: 'string', description: 'Endereço do vídeo do exercício, quando houver.' },
+          },
+          required: ['nome'],
+        },
+      },
+    ],
     ler_paciente: [
       {
         name: 'ler_paciente',
@@ -499,6 +541,37 @@ export const executeTool = async (
         'ai_get_exercises',
         toRpcArgs({ p_search: 'busca', p_limit: 'limite' }, args),
         'Não foi possível consultar a base de exercícios.',
+      );
+
+    case 'buscar_exercicios_por_patologia': {
+      const patologia = asText(args.patologia);
+      if (!patologia) {
+        return failure('MISSING_PATOLOGIA', 'Informe a patologia ou a limitação que deve ser buscada.');
+      }
+      return callReadRpc(
+        ctx,
+        'ai_get_exercises_by_pathology',
+        toRpcArgs({ p_patologia: 'patologia', p_limit: 'limite' }, { ...args, patologia }),
+        'Não foi possível buscar exercícios para essa patologia.',
+      );
+    }
+
+    case 'cadastrar_exercicio_clinica':
+      return callWriteRpc(
+        ctx,
+        'ai_create_clinic_exercise',
+        toRpcArgs(
+          {
+            p_nome: 'nome',
+            p_descricao: 'descricao',
+            p_tags_aparelho: 'tags_aparelho',
+            p_tags_patologia: 'tags_patologia',
+            p_tags_objetivo: 'tags_objetivo',
+            p_midia_url: 'midia_url',
+          },
+          args,
+        ),
+        'Não foi possível cadastrar o exercício no acervo da clínica.',
       );
 
     case 'ler_paciente': {

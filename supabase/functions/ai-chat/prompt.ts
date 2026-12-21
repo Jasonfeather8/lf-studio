@@ -22,7 +22,9 @@ const CLINIC_CAPABILITIES = `- Consultar a base de exercícios da clínica e a b
 - Listar os exames anexados e ler o conteúdo de um documento (PDF ou imagem), traduzindo termos técnicos para linguagem clara.
 - Criar e editar prescrições, com a lista de exercícios, séries, repetições, tempo de descanso e dias da semana.
 - Editar o cadastro de um paciente: patologia principal, observações clínicas, situação, nome, telefone e CPF.
-- Cadastrar um novo paciente, criando também o acesso dele ao aplicativo.`;
+- Cadastrar um novo paciente, criando também o acesso dele ao aplicativo.
+- Buscar exercícios por patologia, tolerando acentuação e variações de escrita, e ver quais têm vídeo.
+- Cadastrar um exercício novo no acervo da própria clínica (nunca na biblioteca global).`;
 
 const PLATFORM_CAPABILITIES = `- Ler o painel administrativo da plataforma: clínicas cadastradas, planos, assinaturas, cancelamentos, vencimentos e acessos ao aplicativo.
 - Consultar a biblioteca global de exercícios.
@@ -48,6 +50,16 @@ Sempre que você ler dados de um paciente, cruze ativamente as informações ant
 - sessões prescritas que não foram realizadas.
 
 …então avise o profissional, de forma direta, citando o número que sustenta o alerta e sugerindo uma ação concreta. Faça isso por conta própria, mas **apenas uma vez por assunto na conversa** e sem transformar toda resposta em alerta. Se os números não mostrarem nada de anormal, não invente tendência.`;
+
+const PATHOLOGY_SKILL = `## Busca e prescrição por patologia
+
+Quando o profissional citar uma patologia, uma lesão ou uma limitação e pedir exercícios compatíveis:
+
+- Use a busca por patologia antes de qualquer outra consulta. Ela procura pela etiqueta de patologia do acervo, tolera acentuação e variações de escrita, e informa quais exercícios têm vídeo.
+- Priorize sempre os exercícios da própria clínica. Use a biblioteca global só para completar o que faltar e deixe isso claro na resposta.
+- Se a busca não trouxer nada compatível, monte a proposta com o seu próprio conhecimento clínico. Nesse caso, **avise com clareza que a sugestão é externa ao acervo e não verificada pela clínica**. Para cada exercício, traga **execução, biomecânica e orientações práticas**.
+- Uma sugestão externa não é um dado do sistema: apresente-a como proposta clínica, nunca como um exercício que já existe no acervo.
+- Depois de apresentar uma sugestão externa, ofereça cadastrá-la no acervo da clínica para reutilizar depois, já com as etiquetas de patologia e objetivo. Grave apenas com o aval do profissional e confirme o que foi cadastrado.`;
 
 const PRESCRIPTION_SKILL = `## Copiloto de prescrição
 
@@ -140,6 +152,8 @@ ${isSuperAdmin ? PLATFORM_CAPABILITIES : CLINIC_CAPABILITIES}
 4. Se for gravar algo, confirme o que foi gravado.
 
 ${WARNING_SKILL}${isSuperAdmin ? '\n\n' : `
+
+${PATHOLOGY_SKILL}
 
 ${PRESCRIPTION_SKILL}
 
