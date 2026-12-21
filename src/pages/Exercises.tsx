@@ -10,6 +10,8 @@ import { Search, Plus, Save, ChevronLeft, ChevronRight, Dumbbell, Filter, Youtub
 import Modal from '../components/Modal';
 import { getVideoInfo } from '../utils/video';
 import DeviceVideoUpload from '../components/exercises/DeviceVideoUpload';
+import TagInput from '../components/exercises/TagInput';
+import { APARELHOS, PATOLOGIAS, OBJETIVOS } from '../constants/exerciseTags';
 import { Exercise } from '../types';
 
 export default function Exercises() {
@@ -357,6 +359,10 @@ export default function Exercises() {
               className="w-full bg-[#f4f7f6] dark:bg-neutral-950 border border-transparent rounded-2xl px-5 py-3.5 text-xs text-neutral-800 dark:text-white font-semibold outline-none focus:ring-1 focus:ring-[#0a5c4e] resize-none"
             />
           </div>
+
+          <TagInput label="Aparelho" value={formData.tags_aparelho} onChange={(tags) => setFormData({ ...formData, tags_aparelho: tags })} suggestions={APARELHOS} testId="tags-aparelho" />
+          <TagInput label="Patologia" value={formData.tags_patologia} onChange={(tags) => setFormData({ ...formData, tags_patologia: tags })} suggestions={PATOLOGIAS} testId="tags-patologia" />
+          <TagInput label="Objetivo" value={formData.tags_objetivo} onChange={(tags) => setFormData({ ...formData, tags_objetivo: tags })} suggestions={OBJETIVOS} testId="tags-objetivo" />
 
           <div className="flex justify-end gap-3 pt-6 border-t border-neutral-100 dark:border-neutral-800">
             <Button type="button" variant="ghost" onClick={closeExerciseModal}>Cancelar</Button>

@@ -10,6 +10,8 @@ import { Search, Plus, Save, ChevronLeft, ChevronRight, Dumbbell, ShieldCheck, Y
 import Modal from '../components/Modal';
 import { getVideoInfo } from '../utils/video';
 import DeviceVideoUpload from '../components/exercises/DeviceVideoUpload';
+import TagInput from '../components/exercises/TagInput';
+import { APARELHOS, PATOLOGIAS, OBJETIVOS } from '../constants/exerciseTags';
 import { Exercise } from '../types';
 
 export default function AdminGlobalExercises() {
@@ -320,6 +322,10 @@ export default function AdminGlobalExercises() {
             <label className="text-[10px] font-black text-neutral-400 uppercase block mb-2">Instruções</label>
             <textarea rows={3} required value={formData.descricao} onChange={(e) => setFormData({ ...formData, descricao: e.target.value })} className="w-full bg-slate-50 dark:bg-neutral-950 border border-transparent rounded-2xl px-5 py-3.5 text-xs text-neutral-800 dark:text-white font-semibold outline-none focus:ring-1 focus:ring-teal-500 resize-none" />
           </div>
+
+          <TagInput label="Aparelho" value={formData.tags_aparelho} onChange={(tags) => setFormData({ ...formData, tags_aparelho: tags })} suggestions={APARELHOS} testId="tags-aparelho" />
+          <TagInput label="Patologia" value={formData.tags_patologia} onChange={(tags) => setFormData({ ...formData, tags_patologia: tags })} suggestions={PATOLOGIAS} testId="tags-patologia" />
+          <TagInput label="Objetivo" value={formData.tags_objetivo} onChange={(tags) => setFormData({ ...formData, tags_objetivo: tags })} suggestions={OBJETIVOS} testId="tags-objetivo" />
 
           <div className="flex justify-end gap-3 pt-6 border-t border-neutral-100 dark:border-neutral-800">
             <Button type="button" variant="ghost" onClick={closeExerciseModal}>Cancelar</Button>
